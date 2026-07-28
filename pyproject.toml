@@ -15,3 +15,11 @@ myhermes-evolve = "evolution.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["evolution*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
