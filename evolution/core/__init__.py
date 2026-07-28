@@ -6,7 +6,16 @@ from evolution.core.dataset_builder import (
     load_golden_examples,
     load_golden_examples_from_directory,
 )
+from evolution.core.evaluation import evaluate_variant_split
 from evolution.core.fitness import FitnessEvaluator, HeuristicFitnessEvaluator
+from evolution.core.optimization import (
+    EvolutionPipeline,
+    EvolutionPolicy,
+    build_optimization_feedback,
+)
+from evolution.core.run_store import EvolutionArtifactStore, FileSystemEvolutionArtifactStore
+from evolution.core.variant import CandidateIdentity, EvaluationVariant, VariantFactory
+from evolution.protocols import EvaluationRunner, MutationEngine
 
 __all__ = [
     "build_eval_dataset",
@@ -16,4 +25,15 @@ __all__ = [
     "HeuristicFitnessEvaluator",
     "SkillConstraintPolicy",
     "SkillConstraintValidator",
+    "EvaluationVariant",
+    "CandidateIdentity",
+    "VariantFactory",
+    "EvolutionPolicy",
+    "EvolutionPipeline",
+    "build_optimization_feedback",
+    "evaluate_variant_split",
+    "EvolutionArtifactStore",
+    "FileSystemEvolutionArtifactStore",
+    "EvaluationRunner",
+    "MutationEngine",
 ]

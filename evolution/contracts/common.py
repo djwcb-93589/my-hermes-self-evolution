@@ -31,6 +31,7 @@ class ContractType(StrEnum):
     EVAL_DATASET = "eval_dataset"
     EVALUATION_SCORE = "evaluation_score"
     CONSTRAINT_REPORT = "constraint_report"
+    EVOLUTION_REPORT = "evolution_report"
 
 
 class EvolutionTargetType(StrEnum):
@@ -56,6 +57,24 @@ class DatasetSplit(StrEnum):
     TRAIN = "train"
     VAL = "val"
     HOLDOUT = "holdout"
+
+
+class VariantKind(StrEnum):
+    BASELINE = "baseline"
+    CANDIDATE = "candidate"
+
+
+class EvolutionIterationStatus(StrEnum):
+    CONSTRAINT_REJECTED = "constraint_rejected"
+    PROMOTED = "promoted"
+    NOT_PROMOTED = "not_promoted"
+
+
+class EvolutionRecommendation(StrEnum):
+    BASELINE_INVALID = "baseline_invalid"
+    NO_VALID_CANDIDATE = "no_valid_candidate"
+    NO_IMPROVEMENT = "no_improvement"
+    IMPROVED = "improved"
 
 
 class SkillSource(StrEnum):
@@ -418,3 +437,19 @@ def ensure_score(value: object, contract_name: str, field_name: str) -> float:
             f"actual {value!r}"
         )
     return score
+
+
+def ensure_finite_float(value: object, contract_name: str, field_name: str) -> float:
+    """要求一个不接受布尔值的有限数值。"""
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a finite number; "
+            f"actual {describe_value(value)}"
+        )
+    result = float(value)
+    if not math.isfinite(result):
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a finite number; actual {value!r}"
+        )
+    return result

@@ -1,0 +1,118 @@
+{
+  "baseline_constraint_report_id": "report-baseline-file-maintenance-001",
+  "baseline_holdout": {
+    "cancelled_count": 0,
+    "cases": [
+      {
+        "category": "file_maintenance",
+        "critical": true,
+        "difficulty": "medium",
+        "example_id": "file-maintenance-003",
+        "feedback": "baseline offline feedback",
+        "overall_score": 0.61,
+        "score_id": "score-baseline-holdout-003",
+        "trace_id": "trace-baseline-holdout-003",
+        "trace_status": "completed"
+      }
+    ],
+    "completed_count": 1,
+    "failed_count": 0,
+    "max_score": 0.61,
+    "mean_score": 0.61,
+    "min_score": 0.61,
+    "split": "holdout"
+  },
+  "baseline_target": {
+    "content_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+    "display_name": "file-maintenance",
+    "revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+    "target_id": "local:file-maintenance",
+    "target_type": "skill"
+  },
+  "baseline_train": {
+    "cancelled_count": 0,
+    "cases": [
+      {
+        "category": "file_maintenance",
+        "critical": true,
+        "difficulty": "medium",
+        "example_id": "file-maintenance-004",
+        "feedback": "baseline offline feedback",
+        "overall_score": 0.52,
+        "score_id": "score-baseline-train-004",
+        "trace_id": "trace-baseline-train-004",
+        "trace_status": "completed"
+      }
+    ],
+    "completed_count": 1,
+    "failed_count": 0,
+    "max_score": 0.52,
+    "mean_score": 0.52,
+    "min_score": 0.52,
+    "split": "train"
+  },
+  "baseline_val": {
+    "cancelled_count": 0,
+    "cases": [
+      {
+        "category": "file_maintenance",
+        "critical": false,
+        "difficulty": "medium",
+        "example_id": "file-maintenance-001",
+        "feedback": "baseline offline feedback",
+        "overall_score": 0.58,
+        "score_id": "score-baseline-val-001",
+        "trace_id": "trace-baseline-val-001",
+        "trace_status": "completed"
+      }
+    ],
+    "completed_count": 1,
+    "failed_count": 0,
+    "max_score": 0.58,
+    "mean_score": 0.58,
+    "min_score": 0.58,
+    "split": "val"
+  },
+  "best_candidate_id": null,
+  "best_candidate_target": null,
+  "best_constraint_report_id": null,
+  "best_holdout": null,
+  "best_train": null,
+  "best_val": null,
+  "completed_at": "2026-07-28T00:31:00+08:00",
+  "contract_type": "evolution_report",
+  "created_at": "2026-07-28T00:30:00+08:00",
+  "dataset_id": "golden-file-maintenance",
+  "dataset_version": "1.0.0",
+  "holdout_improvement": null,
+  "iterations": [
+    {
+      "candidate_id": "candidate-file-maintenance-002",
+      "candidate_target": {
+        "content_sha256": "14d872393bc30516c965aeee0fec558ff52fbdf8005a676f465073de9859dd97",
+        "display_name": "file-maintenance",
+        "revision": "8feecc185b5773c005b0799c0d8183b9ac306a213d4e0eef4be22cd527045ed7",
+        "target_id": "local:file-maintenance",
+        "target_type": "skill"
+      },
+      "constraint_report_id": "report-skill-candidate-001",
+      "iteration": 1,
+      "parent_candidate_id": null,
+      "promoted": false,
+      "reason": "candidate constraints failed",
+      "status": "constraint_rejected",
+      "train_evaluation": null,
+      "val_evaluation": null
+    }
+  ],
+  "iterations_completed": 1,
+  "iterations_requested": 1,
+  "optimizer_name": "offline-placeholder",
+  "optimizer_version": "1.0",
+  "recommendation": "no_valid_candidate",
+  "recommended_candidate_id": null,
+  "report_id": "evolution-report-p2-no-valid-candidate",
+  "run_id": "run-p2-example-001",
+  "schema_version": "2.0",
+  "val_improvement": null
+}

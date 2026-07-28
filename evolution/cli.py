@@ -13,6 +13,7 @@ from evolution.contracts import (
     EvalExample,
     EvaluationScore,
     EvaluationTrace,
+    EvolutionReport,
     EvolutionRunManifest,
     SkillCandidate,
     SkillSnapshot,
@@ -36,6 +37,8 @@ def _identifier(contract: object) -> str:
     if isinstance(contract, EvaluationScore):
         return contract.score_id
     if isinstance(contract, ConstraintReport):
+        return contract.report_id
+    if isinstance(contract, EvolutionReport):
         return contract.report_id
     raise TypeError(f"unsupported contract instance: {type(contract).__name__}")
 
@@ -71,10 +74,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"schema_version: {contract.schema_version}")
         if isinstance(
             contract,
-            (EvaluationTrace, EvolutionRunManifest, EvaluationScore, ConstraintReport),
+            (
+                EvaluationTrace,
+                EvolutionRunManifest,
+                EvaluationScore,
+                ConstraintReport,
+            ),
         ):
             print(f"target_type: {contract.target.target_type}")
             print(f"target_id: {contract.target.target_id}")
+        elif isinstance(contract, EvolutionReport):
+            print(f"target_type: {contract.baseline_target.target_type}")
+            print(f"target_id: {contract.baseline_target.target_id}")
         elif isinstance(contract, EvalDataset):
             print(f"target_type: {contract.target_type}")
             print(f"target_id: {contract.target_id}")

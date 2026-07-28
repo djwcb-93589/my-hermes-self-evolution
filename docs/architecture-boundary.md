@@ -6,7 +6,7 @@ This repository is an independent offline companion to the MyHermes application 
 
 The common layer contains `EvolutionTargetRef`, `EvalExample`, `EvalDataset`, `EvolutionRunManifest`, `TraceEvent`, `EvaluationTrace`, `EvaluationScore`, `ConstraintReport`, the generic Protocols, the JSON codec, and the validation CLI.
 
-The target-specific layer currently contains `SkillSnapshot`, `SkillCandidate`, Skill governance fields, and the Skill `CandidateApplyResult`. A future target should add its own Snapshot and Candidate contracts rather than turning a common contract into a bag of optional fields.
+The target-specific layer currently contains `SkillSnapshot`, `SkillCandidate`, Skill governance fields, the Skill `CandidateApplyResult`, and the Skill evaluation-variant adapter. A future target should add its own Snapshot, Candidate, and VariantFactory rather than turning a common contract into a bag of optional fields.
 
 ## The self-evolution repository may
 
@@ -23,6 +23,12 @@ These operations work on contract data. They do not imply permission to access p
 P1 consumes contract data only. The dataset builder splits explicitly supplied golden examples with a local deterministic seed; it does not generate synthetic or session data. The heuristic evaluator is an explainable keyword-coverage proxy, not a semantic judge. Skill constraints produce a `ConstraintReport` for offline inspection; the report is not human approval, production authorization, or permission to apply a candidate.
 
 P1 does not change production targets, the AgentLoop, databases, model integrations, or application protocols. It also does not create a candidate application path.
+
+## P2 orchestration boundary
+
+The P2 Pipeline is target-neutral. It sees only `EvaluationVariant`, `CandidateIdentity`, `VariantFactory`, `EvaluationRunner`, `ConstraintValidator`, `MutationEngine`, datasets, traces, scores, and reports. It does not inspect Skill body, frontmatter, governance, or revision fields. `SkillVariantFactory` and `SkillConstraintValidator` own those semantics.
+
+The Pipeline is an offline coordinator. It does not create a model client, start an AgentLoop, implement a mutation engine, apply a candidate, deploy a Skill, or read a database. `recommendation=improved` is an offline recommendation and never production authorization.
 
 ## The self-evolution repository may not
 

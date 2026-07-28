@@ -14,6 +14,7 @@ from evolution.contracts import (
     EvalExample,
     EvaluationScore,
     EvaluationTrace,
+    EvolutionReport,
     EvolutionRunManifest,
     SkillCandidate,
     SkillSnapshot,
@@ -35,6 +36,7 @@ Contract = (
     | EvalDataset
     | EvaluationScore
     | ConstraintReport
+    | EvolutionReport
 )
 
 
@@ -52,6 +54,7 @@ def dump_contract(contract: Contract, path: str | Path) -> None:
             EvalDataset,
             EvaluationScore,
             ConstraintReport,
+            EvolutionReport,
         ),
     ):
         raise ContractWriteError(
@@ -160,6 +163,8 @@ def load_contract(path: str | Path) -> Contract:
         return EvaluationScore.from_dict(data)
     if contract_type == ContractType.CONSTRAINT_REPORT.value:
         return ConstraintReport.from_dict(data)
+    if contract_type == ContractType.EVOLUTION_REPORT.value:
+        return EvolutionReport.from_dict(data)
     raise ContractTypeMismatchError(
         "contract.contract_type: expected one of "
         f"{tuple(contract_type_value.value for contract_type_value in ContractType)!r}; "
@@ -222,3 +227,9 @@ def load_constraint_report(path: str | Path) -> ConstraintReport:
     """加载并校验 ConstraintReport JSON 文档。"""
 
     return cast(ConstraintReport, _load_expected(path, ConstraintReport))
+
+
+def load_evolution_report(path: str | Path) -> EvolutionReport:
+    """加载并校验 EvolutionReport JSON 文档。"""
+
+    return cast(EvolutionReport, _load_expected(path, EvolutionReport))

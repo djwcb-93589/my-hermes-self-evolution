@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar
 
 from evolution.contracts import (
     ConstraintReport,
@@ -13,12 +13,17 @@ from evolution.contracts import (
     SkillCandidate,
     SkillSnapshot,
 )
+from evolution.contracts.optimization import OptimizationFeedbackItem
 from evolution.contracts.common import ensure_bool, ensure_non_empty_string, ensure_sha256
 from evolution.errors import InvalidContractFieldError
+
+if TYPE_CHECKING:
+    from evolution.core.variant import EvaluationVariant
 
 SnapshotT = TypeVar("SnapshotT")
 CandidateT = TypeVar("CandidateT")
 ApplyResultT = TypeVar("ApplyResultT")
+VariantT = TypeVar("VariantT", bound="EvaluationVariant")
 
 
 class SnapshotSource(Protocol[SnapshotT]):
@@ -29,10 +34,10 @@ class SnapshotSource(Protocol[SnapshotT]):
         ...
 
 
-class EvaluationRunner(Protocol[SnapshotT]):
-    """接收任意目标快照并运行通用评估用例的边界。"""
+class EvaluationRunner(Protocol[VariantT]):
+    """接收任意目标评估版本并运行评估用例的通用边界。"""
 
-    def run_case(self, snapshot: SnapshotT, example: EvalExample) -> EvaluationTrace:
+    def run_case(self, variant: VariantT, example: EvalExample) -> EvaluationTrace:
         """运行一个评估用例并返回通用 EvaluationTrace。"""
         ...
 
@@ -75,6 +80,26 @@ class ConstraintValidator(Protocol[SnapshotT, CandidateT]):
         created_at: str,
     ) -> ConstraintReport:
         """返回候选版本的约束报告。"""
+        ...
+
+
+class MutationEngine(Protocol[SnapshotT, CandidateT]):
+    """根据当前 baseline、parent 和 train feedback 生成候选的边界。"""
+
+    optimizer_name: str
+    optimizer_version: str
+
+    def propose_candidate(
+        self,
+        *,
+        snapshot: SnapshotT,
+        parent_candidate: CandidateT | None,
+        feedback: tuple[OptimizationFeedbackItem, ...],
+        iteration: int,
+        run_id: str,
+        created_at: str,
+    ) -> CandidateT:
+        """返回目标适配层创建的 Candidate。"""
         ...
 
 

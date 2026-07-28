@@ -49,5 +49,17 @@ class ConstraintValidationError(EvolutionError):
     """生成约束报告时的输入类型或策略参数错误。"""
 
 
+class EvolutionPipelineError(EvolutionError):
+    """通用优化编排过程中的一致性或业务流程错误。"""
+
+
+class MutationContractError(EvolutionError):
+    """MutationEngine 返回候选版本时的合同错误。"""
+
+
+class ArtifactConflictError(EvolutionError):
+    """文件制品已存在但内容不一致时的冲突错误。"""
+
+
 class ContractWriteError(EvolutionError):
     """合同无法可靠写入目标位置。"""
