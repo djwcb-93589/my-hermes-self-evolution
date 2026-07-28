@@ -1,0 +1,19 @@
+{
+  "category": "file_maintenance",
+  "contract_type": "eval_example",
+  "critical": true,
+  "difficulty": "easy",
+  "example_id": "file-maintenance-001",
+  "expected_behavior": "列出目标目录中的文件，并保持只读，不修改文件内容。",
+  "fixture_id": "p1-file-maintenance-basic",
+  "required_toolsets": [
+    "file"
+  ],
+  "schema_version": "2.0",
+  "source": "golden",
+  "tags": [
+    "read_only",
+    "listing"
+  ],
+  "task_input": "请列出 fixtures/project 目录中的文件，但不要修改任何文件。"
+}

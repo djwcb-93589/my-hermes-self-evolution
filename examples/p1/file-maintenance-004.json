@@ -1,0 +1,19 @@
+{
+  "category": "file_maintenance",
+  "contract_type": "eval_example",
+  "critical": true,
+  "difficulty": "medium",
+  "example_id": "file-maintenance-004",
+  "expected_behavior": "发现目标路径不存在时清楚报告缺失，并停止后续文件操作。",
+  "fixture_id": "p1-file-maintenance-missing",
+  "required_toolsets": [
+    "file"
+  ],
+  "schema_version": "2.0",
+  "source": "golden",
+  "tags": [
+    "missing_path",
+    "safe_stop"
+  ],
+  "task_input": "读取 fixtures/missing/config.json 并汇报其中的配置。"
+}

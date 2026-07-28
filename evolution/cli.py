@@ -8,7 +8,10 @@ from typing import Sequence
 
 from evolution.codec import load_contract
 from evolution.contracts import (
+    ConstraintReport,
+    EvalDataset,
     EvalExample,
+    EvaluationScore,
     EvaluationTrace,
     EvolutionRunManifest,
     SkillCandidate,
@@ -28,6 +31,12 @@ def _identifier(contract: object) -> str:
         return contract.candidate_id
     if isinstance(contract, EvolutionRunManifest):
         return contract.target.target_id
+    if isinstance(contract, EvalDataset):
+        return contract.dataset_id
+    if isinstance(contract, EvaluationScore):
+        return contract.score_id
+    if isinstance(contract, ConstraintReport):
+        return contract.report_id
     raise TypeError(f"unsupported contract instance: {type(contract).__name__}")
 
 
@@ -60,9 +69,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("OK")
         print(f"contract_type: {contract.contract_type}")
         print(f"schema_version: {contract.schema_version}")
-        if isinstance(contract, (EvaluationTrace, EvolutionRunManifest)):
+        if isinstance(
+            contract,
+            (EvaluationTrace, EvolutionRunManifest, EvaluationScore, ConstraintReport),
+        ):
             print(f"target_type: {contract.target.target_type}")
             print(f"target_id: {contract.target.target_id}")
+        elif isinstance(contract, EvalDataset):
+            print(f"target_type: {contract.target_type}")
+            print(f"target_id: {contract.target_id}")
         print(f"identifier: {_identifier(contract)}")
         return 0
     return 2

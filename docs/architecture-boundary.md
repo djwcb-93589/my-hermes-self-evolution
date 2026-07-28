@@ -4,7 +4,7 @@ This repository is an independent offline companion to the MyHermes application 
 
 ## Two layers
 
-The common layer contains `EvolutionTargetRef`, `EvalExample`, `EvolutionRunManifest`, `TraceEvent`, `EvaluationTrace`, the generic Protocols, the JSON codec, and the validation CLI.
+The common layer contains `EvolutionTargetRef`, `EvalExample`, `EvalDataset`, `EvolutionRunManifest`, `TraceEvent`, `EvaluationTrace`, `EvaluationScore`, `ConstraintReport`, the generic Protocols, the JSON codec, and the validation CLI.
 
 The target-specific layer currently contains `SkillSnapshot`, `SkillCandidate`, Skill governance fields, and the Skill `CandidateApplyResult`. A future target should add its own Snapshot and Candidate contracts rather than turning a common contract into a bag of optional fields.
 
@@ -17,6 +17,12 @@ The target-specific layer currently contains `SkillSnapshot`, `SkillCandidate`, 
 - provide stable structures to future optimizers.
 
 These operations work on contract data. They do not imply permission to access production state or apply a candidate.
+
+## P1 offline evaluation boundary
+
+P1 consumes contract data only. The dataset builder splits explicitly supplied golden examples with a local deterministic seed; it does not generate synthetic or session data. The heuristic evaluator is an explainable keyword-coverage proxy, not a semantic judge. Skill constraints produce a `ConstraintReport` for offline inspection; the report is not human approval, production authorization, or permission to apply a candidate.
+
+P1 does not change production targets, the AgentLoop, databases, model integrations, or application protocols. It also does not create a candidate application path.
 
 ## The self-evolution repository may not
 

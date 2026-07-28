@@ -9,7 +9,10 @@ import tempfile
 from typing import cast
 
 from evolution.contracts import (
+    ConstraintReport,
+    EvalDataset,
     EvalExample,
+    EvaluationScore,
     EvaluationTrace,
     EvolutionRunManifest,
     SkillCandidate,
@@ -29,6 +32,9 @@ Contract = (
     | EvaluationTrace
     | SkillCandidate
     | EvolutionRunManifest
+    | EvalDataset
+    | EvaluationScore
+    | ConstraintReport
 )
 
 
@@ -37,7 +43,16 @@ def dump_contract(contract: Contract, path: str | Path) -> None:
 
     if not isinstance(
         contract,
-        (SkillSnapshot, EvalExample, EvaluationTrace, SkillCandidate, EvolutionRunManifest),
+        (
+            SkillSnapshot,
+            EvalExample,
+            EvaluationTrace,
+            SkillCandidate,
+            EvolutionRunManifest,
+            EvalDataset,
+            EvaluationScore,
+            ConstraintReport,
+        ),
     ):
         raise ContractWriteError(
             f"contract: expected a known contract instance; actual {type(contract).__name__}"
@@ -139,6 +154,12 @@ def load_contract(path: str | Path) -> Contract:
         return SkillCandidate.from_dict(data)
     if contract_type == ContractType.EVOLUTION_RUN_MANIFEST.value:
         return EvolutionRunManifest.from_dict(data)
+    if contract_type == ContractType.EVAL_DATASET.value:
+        return EvalDataset.from_dict(data)
+    if contract_type == ContractType.EVALUATION_SCORE.value:
+        return EvaluationScore.from_dict(data)
+    if contract_type == ContractType.CONSTRAINT_REPORT.value:
+        return ConstraintReport.from_dict(data)
     raise ContractTypeMismatchError(
         "contract.contract_type: expected one of "
         f"{tuple(contract_type_value.value for contract_type_value in ContractType)!r}; "
@@ -183,3 +204,21 @@ def load_evolution_run_manifest(path: str | Path) -> EvolutionRunManifest:
     """加载并校验 EvolutionRunManifest JSON 文档。"""
 
     return cast(EvolutionRunManifest, _load_expected(path, EvolutionRunManifest))
+
+
+def load_eval_dataset(path: str | Path) -> EvalDataset:
+    """加载并校验 EvalDataset JSON 文档。"""
+
+    return cast(EvalDataset, _load_expected(path, EvalDataset))
+
+
+def load_evaluation_score(path: str | Path) -> EvaluationScore:
+    """加载并校验 EvaluationScore JSON 文档。"""
+
+    return cast(EvaluationScore, _load_expected(path, EvaluationScore))
+
+
+def load_constraint_report(path: str | Path) -> ConstraintReport:
+    """加载并校验 ConstraintReport JSON 文档。"""
+
+    return cast(ConstraintReport, _load_expected(path, ConstraintReport))

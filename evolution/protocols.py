@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
 from evolution.contracts import (
+    ConstraintReport,
     EvalExample,
+    EvalDataset,
     EvaluationTrace,
     SkillCandidate,
     SkillSnapshot,
@@ -32,6 +34,43 @@ class EvaluationRunner(Protocol[SnapshotT]):
 
     def run_case(self, snapshot: SnapshotT, example: EvalExample) -> EvaluationTrace:
         """运行一个评估用例并返回通用 EvaluationTrace。"""
+        ...
+
+
+class EvalExampleGenerator(Protocol):
+    """生成单个评估用例的可插拔边界。"""
+
+    def generate_example(self) -> EvalExample:
+        """返回一个已通过合同校验的评估用例。"""
+        ...
+
+
+class EvalDatasetBuilder(Protocol):
+    """将评估用例组织成可复现数据集的边界。"""
+
+    def build(self, examples: tuple[EvalExample, ...]) -> EvalDataset:
+        """返回一个已完成固定种子分割的数据集。"""
+        ...
+
+
+class ConstraintValidator(Protocol[SnapshotT, CandidateT]):
+    """检查基线或候选版本是否满足目标专用约束的边界。"""
+
+    def validate_baseline(
+        self, snapshot: SnapshotT, *, report_id: str, created_at: str
+    ) -> ConstraintReport:
+        """返回基线版本的约束报告。"""
+        ...
+
+    def validate_candidate(
+        self,
+        snapshot: SnapshotT,
+        candidate: CandidateT,
+        *,
+        report_id: str,
+        created_at: str,
+    ) -> ConstraintReport:
+        """返回候选版本的约束报告。"""
         ...
 
 

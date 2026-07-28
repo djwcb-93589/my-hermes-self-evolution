@@ -1,0 +1,94 @@
+{
+  "candidate_id": "candidate-file-maintenance-002",
+  "checks": [
+    {
+      "details": {
+        "actual_skill_id": "local:file-maintenance",
+        "actual_skill_name": "file-maintenance",
+        "expected_skill_id": "local:file-maintenance",
+        "expected_skill_name": "file-maintenance"
+      },
+      "message": "候选版本必须对应同一个 Skill 身份。",
+      "name": "target_identity",
+      "passed": true
+    },
+    {
+      "details": {
+        "actual": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+        "expected": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70"
+      },
+      "message": "候选版本必须绑定当前完整文档 revision。",
+      "name": "baseline_revision",
+      "passed": true
+    },
+    {
+      "details": {
+        "actual": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+        "expected": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c"
+      },
+      "message": "候选版本必须绑定当前 Skill 正文摘要。",
+      "name": "baseline_content",
+      "passed": true
+    },
+    {
+      "details": {
+        "actual": "legacy",
+        "expected": "legacy"
+      },
+      "message": "候选版本必须绑定当前治理元数据 revision。",
+      "name": "baseline_governance",
+      "passed": true
+    },
+    {
+      "details": {
+        "body_bytes": 79
+      },
+      "message": "候选 Skill 正文不能为空。",
+      "name": "non_empty",
+      "passed": true
+    },
+    {
+      "details": {
+        "body_bytes": 79,
+        "max_body_bytes": 15360
+      },
+      "message": "候选 Skill 正文必须不超过配置的字节上限。",
+      "name": "size_limit",
+      "passed": true
+    },
+    {
+      "details": {
+        "baseline_body_bytes": 51,
+        "candidate_body_bytes": 79,
+        "growth_ratio": 1.5490196078431373,
+        "max_growth_ratio": 1.2
+      },
+      "message": "候选 Skill 正文增长比例必须不超过配置上限。",
+      "name": "growth_limit",
+      "passed": false
+    },
+    {
+      "details": {
+        "baseline_structure": true,
+        "candidate_structure": false
+      },
+      "message": "候选 Skill 应保留基线文档的 frontmatter 或标题结构。",
+      "name": "structure_preserved",
+      "passed": false
+    }
+  ],
+  "contract_type": "constraint_report",
+  "created_at": "2026-07-28T00:10:00+08:00",
+  "passed": false,
+  "report_id": "report-skill-candidate-001",
+  "schema_version": "2.0",
+  "target": {
+    "content_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+    "display_name": "file-maintenance",
+    "revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+    "target_id": "local:file-maintenance",
+    "target_type": "skill"
+  },
+  "validator_name": "skill_constraints",
+  "validator_version": "1.0"
+}

@@ -28,6 +28,9 @@ class ContractType(StrEnum):
     EVALUATION_TRACE = "evaluation_trace"
     SKILL_CANDIDATE = "skill_candidate"
     EVOLUTION_RUN_MANIFEST = "evolution_run_manifest"
+    EVAL_DATASET = "eval_dataset"
+    EVALUATION_SCORE = "evaluation_score"
+    CONSTRAINT_REPORT = "constraint_report"
 
 
 class EvolutionTargetType(StrEnum):
@@ -47,6 +50,12 @@ class Difficulty(StrEnum):
     EASY = "easy"
     MEDIUM = "medium"
     HARD = "hard"
+
+
+class DatasetSplit(StrEnum):
+    TRAIN = "train"
+    VAL = "val"
+    HOLDOUT = "holdout"
 
 
 class SkillSource(StrEnum):
@@ -392,3 +401,20 @@ def ensure_bool(value: object, contract_name: str, field_name: str) -> bool:
             f"{contract_name}.{field_name}: expected bool; actual {describe_value(value)}"
         )
     return value
+
+
+def ensure_score(value: object, contract_name: str, field_name: str) -> float:
+    """要求 0.0 到 1.0 之间的有限浮点分数。"""
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a finite number in [0.0, 1.0]; "
+            f"actual {describe_value(value)}"
+        )
+    score = float(value)
+    if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a finite number in [0.0, 1.0]; "
+            f"actual {value!r}"
+        )
+    return score

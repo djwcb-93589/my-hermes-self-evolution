@@ -6,7 +6,7 @@ The current contract schema version is `2.0`. This is the JSON data contract ver
 
 ```text
 1.0: Skill-specific EvolutionRunManifest and EvaluationTrace
-2.0: generic EvolutionRunManifest and EvaluationTrace using EvolutionTargetRef
+2.0: generic EvolutionRunManifest and EvaluationTrace using EvolutionTargetRef; offline dataset, score, and constraint-report contracts
 ```
 
 Schema `2.0` is an intentional incompatible change. The SkillSnapshot and SkillCandidate subject-matter contracts keep their Skill-specific semantics, but all top-level contracts move to `2.0` to preserve one project-wide contract version.
@@ -21,6 +21,8 @@ The earlier P0/P0.5 `1.0` contracts are not production data for this repository.
 - Unknown minor and major versions are rejected until the reader explicitly supports them.
 - Readers reject missing required fields and unknown fields.
 - Readers do not guess field meanings or silently repair invalid values.
+
+Without changing the meaning of existing `2.0` fields, new `2.0` `contract_type` values may be added explicitly. An older program may not recognize a new type, but the meaning of the existing `2.0` contracts has not changed.
 
 ## Target reference semantics
 

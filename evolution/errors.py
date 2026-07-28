@@ -37,5 +37,17 @@ class ContractDecodeError(EvolutionError):
     """文件无法解码为 JSON 合同文档。"""
 
 
+class DatasetBuildError(EvolutionError):
+    """数据集构建时的输入或切分错误。"""
+
+
+class EvaluationScoringError(EvolutionError):
+    """离线评估评分过程中的输入或计算错误。"""
+
+
+class ConstraintValidationError(EvolutionError):
+    """生成约束报告时的输入类型或策略参数错误。"""
+
+
 class ContractWriteError(EvolutionError):
     """合同无法可靠写入目标位置。"""
