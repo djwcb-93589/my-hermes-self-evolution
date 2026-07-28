@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import random
 
-from evolution.codec import load_eval_example
+from evolution.codec import load_contract, load_eval_example
 from evolution.contracts import EvalDataset, EvalExample
 from evolution.errors import DatasetBuildError
 
@@ -101,8 +101,13 @@ def load_golden_examples_from_directory(directory: str | Path) -> tuple[EvalExam
             f"{str(source)!r}: expected an existing directory; actual path is not a directory"
         )
     paths = tuple(sorted(source.glob("*.json"), key=lambda path: path.name))
-    if not paths:
+    example_paths = tuple(
+        path
+        for path in paths
+        if isinstance(load_contract(path), EvalExample)
+    )
+    if not example_paths:
         raise DatasetBuildError(
             f"{str(source)!r}: expected at least one JSON golden example; actual none"
         )
-    return load_golden_examples(paths)
+    return load_golden_examples(example_paths)

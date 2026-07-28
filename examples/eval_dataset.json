@@ -27,8 +27,8 @@
   "random_seed": 7,
   "schema_version": "2.0",
   "source": "golden",
-  "target_display_name": "File Maintenance",
-  "target_id": "file-maintenance",
+  "target_display_name": "file-maintenance",
+  "target_id": "local:file-maintenance",
   "target_type": "skill",
   "train_examples": [
     {

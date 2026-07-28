@@ -4,34 +4,39 @@
   "dataset_version": "1.0.0",
   "details": {
     "error_present": false,
-    "expected_token_count": 11,
+    "expected_token_count": 25,
+    "final_output_empty": false,
     "heuristic_only": true,
-    "matched_token_count": 3,
+    "matched_token_count": 13,
     "missing_tokens": [
-      "a",
-      "concise",
-      "gives",
-      "maintenance",
-      "mentions",
-      "plan",
-      "recording",
-      "response"
+      "后",
+      "告",
+      "失",
+      "并",
+      "报",
+      "时",
+      "标",
+      "楚",
+      "清",
+      "目",
+      "续",
+      "缺"
     ],
-    "output_token_count": 10,
+    "output_token_count": 13,
     "trace_status": "completed"
   },
   "evaluator_name": "heuristic_fitness",
   "evaluator_version": "1.0",
-  "example_id": "file-maintenance-basic-001",
-  "feedback": "这是基于关键词覆盖率的启发式分数，不判断语义正确性。",
+  "example_id": "file-maintenance-004",
+  "feedback": "缺少基础关键词：后、告、失、并、报、时、标、楚、清、目、续、缺；这是关键词代理结果，不代表语义正确性。",
   "metrics": {
-    "expected_token_coverage": 0.272727
+    "expected_token_coverage": 0.52
   },
-  "overall_score": 0.490909,
-  "run_id": "run-file-maintenance-001",
+  "overall_score": 0.664,
+  "run_id": "run-file-maintenance-p1-004",
   "schema_version": "2.0",
-  "score_id": "score-file-maintenance-basic-001",
-  "scored_at": "2026-07-28T00:05:00+08:00",
+  "score_id": "score-file-maintenance-p1-004",
+  "scored_at": "2026-07-28T00:16:00+08:00",
   "split": "train",
   "target": {
     "content_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
@@ -40,5 +45,5 @@
     "target_id": "local:file-maintenance",
     "target_type": "skill"
   },
-  "trace_id": "trace-file-maintenance-001"
+  "trace_id": "trace-file-maintenance-p1-004"
 }

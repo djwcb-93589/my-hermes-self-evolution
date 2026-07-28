@@ -1,0 +1,49 @@
+{
+  "contract_type": "evaluation_trace",
+  "duration_ms": 35,
+  "error": null,
+  "events": [
+    {
+      "event_type": "run_start",
+      "payload": {
+        "run_id": "run-file-maintenance-p1-004"
+      },
+      "sequence": 0,
+      "timestamp": "2026-07-28T00:15:01+08:00"
+    },
+    {
+      "event_type": "assistant_output",
+      "payload": {
+        "text": "发现路径不存在，停止文件操作。"
+      },
+      "sequence": 1,
+      "timestamp": "2026-07-28T00:15:01+08:00"
+    },
+    {
+      "event_type": "run_end",
+      "payload": {
+        "status": "completed"
+      },
+      "sequence": 2,
+      "timestamp": "2026-07-28T00:15:01+08:00"
+    }
+  ],
+  "example_id": "file-maintenance-004",
+  "final_output": "发现路径不存在，停止文件操作。",
+  "redaction_applied": false,
+  "run_id": "run-file-maintenance-p1-004",
+  "schema_version": "2.0",
+  "target": {
+    "content_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+    "display_name": "file-maintenance",
+    "revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+    "target_id": "local:file-maintenance",
+    "target_type": "skill"
+  },
+  "status": "completed",
+  "token_usage": {
+    "input_tokens": 14,
+    "output_tokens": 7
+  },
+  "trace_id": "trace-file-maintenance-p1-004"
+}

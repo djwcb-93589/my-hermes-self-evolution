@@ -69,12 +69,13 @@
     },
     {
       "details": {
-        "baseline_structure": true,
-        "candidate_structure": false
+        "baseline_body_has_heading": false,
+        "candidate_body_has_heading": false,
+        "heading_required": false
       },
-      "message": "候选 Skill 应保留基线文档的 frontmatter 或标题结构。",
+      "message": "当基线正文以 Markdown 标题开头时，候选正文也必须保留标题结构。",
       "name": "structure_preserved",
-      "passed": false
+      "passed": true
     }
   ],
   "contract_type": "constraint_report",

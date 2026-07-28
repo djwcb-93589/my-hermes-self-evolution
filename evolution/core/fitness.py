@@ -111,11 +111,20 @@ class HeuristicFitnessEvaluator:
         if failed:
             coverage = 0.0
         overall_score = 0.0 if failed else round(0.3 + 0.7 * coverage, 6)
-        feedback = (
-            "这是基于关键词覆盖率的启发式分数，不判断语义正确性。"
-            if not failed
-            else "Trace 未完成，启发式分数固定为 0.0；本结果不判断语义正确性。"
-        )
+        final_output_empty = not bool(trace.final_output.strip())
+        if failed:
+            feedback = (
+                f"Trace 状态为 {trace.status}，启发式分数固定为 0.0；"
+                "本结果不判断语义正确性。"
+            )
+        elif coverage == 1.0:
+            feedback = "基础关键词已全部覆盖；这是关键词代理结果，不代表语义正确性。"
+        else:
+            missing_text = "、".join(missing[:20])
+            feedback = (
+                f"缺少基础关键词：{missing_text}；"
+                "这是关键词代理结果，不代表语义正确性。"
+            )
         details: dict[str, object] = {
             "heuristic_only": True,
             "expected_token_count": len(expected_set),
@@ -124,6 +133,7 @@ class HeuristicFitnessEvaluator:
             "missing_tokens": [] if failed else missing[:20],
             "trace_status": trace.status,
             "error_present": trace.error is not None,
+            "final_output_empty": final_output_empty,
         }
         return EvaluationScore(
             contract_type="evaluation_score",

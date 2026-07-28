@@ -55,6 +55,12 @@ def _has_skill_structure(text: str) -> bool:
     return text.lstrip().startswith(("---", "#"))
 
 
+def _body_starts_with_markdown_heading(body: str) -> bool:
+    """检查 Skill 正文去除前导空白后是否以 Markdown 标题开头。"""
+
+    return body.lstrip().startswith("#")
+
+
 class SkillConstraintValidator:
     """生成不修改输入对象的 Skill 基线和候选约束报告。"""
 
@@ -144,8 +150,9 @@ class SkillConstraintValidator:
         growth_ratio = (
             candidate_size / baseline_size if baseline_size else float("inf")
         )
-        baseline_structure = _has_skill_structure(snapshot.raw_text)
-        candidate_structure = _has_skill_structure(candidate.body)
+        baseline_body_has_heading = _body_starts_with_markdown_heading(snapshot.body)
+        candidate_body_has_heading = _body_starts_with_markdown_heading(candidate.body)
+        heading_required = baseline_body_has_heading
         checks = (
             ConstraintCheck(
                 name="target_identity",
@@ -213,11 +220,12 @@ class SkillConstraintValidator:
             ),
             ConstraintCheck(
                 name="structure_preserved",
-                passed=(not baseline_structure) or candidate_structure,
-                message="候选 Skill 应保留基线文档的 frontmatter 或标题结构。",
+                passed=(not heading_required) or candidate_body_has_heading,
+                message="当基线正文以 Markdown 标题开头时，候选正文也必须保留标题结构。",
                 details={
-                    "baseline_structure": baseline_structure,
-                    "candidate_structure": candidate_structure,
+                    "baseline_body_has_heading": baseline_body_has_heading,
+                    "candidate_body_has_heading": candidate_body_has_heading,
+                    "heading_required": heading_required,
                 },
             ),
         )

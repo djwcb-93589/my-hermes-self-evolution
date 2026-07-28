@@ -27,6 +27,7 @@ Model calls, real AgentLoop execution, LLM judging, synthetic/session dataset ge
 - `ConstraintCheck`, `ConstraintReport`, `SkillConstraintPolicy`, and `SkillConstraintValidator`.
 - Codec and CLI support for `eval_dataset`, `evaluation_score`, and `constraint_report`.
 - P1 golden examples and generated dataset, score, and constraint-report examples.
+- P1.1 keeps Candidate body checks separate from Snapshot frontmatter checks and links the Score example to a real dataset example and P1 Trace.
 
 The heuristic evaluator is a transparent proxy. It does not judge semantic correctness, call a model, or approve a candidate. A constraint report records deterministic checks and is not human approval or production authorization.
 

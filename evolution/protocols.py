@@ -38,10 +38,14 @@ class EvaluationRunner(Protocol[SnapshotT]):
 
 
 class EvalExampleGenerator(Protocol):
-    """生成单个评估用例的可插拔边界。"""
+    """根据目标正文生成一组已通过合同校验的评估用例。"""
 
-    def generate_example(self) -> EvalExample:
-        """返回一个已通过合同校验的评估用例。"""
+    def generate_examples(
+        self,
+        target_text: str,
+        count: int,
+    ) -> tuple[EvalExample, ...]:
+        """根据目标正文和数量请求返回一组 EvalExample。"""
         ...
 
 
