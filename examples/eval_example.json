@@ -1,0 +1,19 @@
+{
+  "category": "file_maintenance",
+  "contract_type": "eval_example",
+  "critical": true,
+  "difficulty": "easy",
+  "example_id": "file-maintenance-basic-001",
+  "expected_behavior": "The response gives a concise maintenance plan and mentions recording the change.",
+  "fixture_id": null,
+  "required_toolsets": [
+    "filesystem"
+  ],
+  "schema_version": "1.0",
+  "source": "golden",
+  "tags": [
+    "deterministic",
+    "documentation"
+  ],
+  "task_input": "Explain how to keep a small project directory organized after a file change."
+}

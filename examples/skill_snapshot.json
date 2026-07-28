@@ -1,0 +1,15 @@
+{
+  "body": "Keep project files organized and document changes.\n",
+  "captured_at": "2026-01-15T10:00:00+08:00",
+  "content_sha256": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+  "contract_type": "skill_snapshot",
+  "description": "Keeps project files organized and records maintenance changes.",
+  "frontmatter": "name: file-maintenance",
+  "governance_revision": "g2026.01",
+  "logical_path": "skills/file-maintenance/SKILL.md",
+  "name": "file-maintenance",
+  "raw_text": "---\nname: file-maintenance\n---\n\nKeep project files organized and document changes.\n",
+  "revision": "r2026.01.15",
+  "schema_version": "1.0",
+  "source": "bundled"
+}

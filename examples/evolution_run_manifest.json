@@ -1,0 +1,18 @@
+{
+  "baseline_content_sha256": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+  "baseline_governance_revision": "g2026.01",
+  "baseline_revision": "r2026.01.15",
+  "completed_at": "2026-01-15T10:03:00+08:00",
+  "contract_type": "evolution_run_manifest",
+  "created_at": "2026-01-15T10:00:00+08:00",
+  "dataset_id": "golden-file-maintenance",
+  "dataset_version": "1.0.0",
+  "judge_model": null,
+  "optimizer_model": null,
+  "optimizer_name": null,
+  "random_seed": 7,
+  "run_id": "run-file-maintenance-001",
+  "schema_version": "1.0",
+  "skill_name": "file-maintenance",
+  "status": "completed"
+}

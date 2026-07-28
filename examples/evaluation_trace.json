@@ -1,0 +1,45 @@
+{
+  "contract_type": "evaluation_trace",
+  "duration_ms": 42,
+  "error": null,
+  "events": [
+    {
+      "event_type": "run_start",
+      "payload": {
+        "run_id": "run-file-maintenance-001"
+      },
+      "sequence": 0,
+      "timestamp": "2026-01-15T10:00:01+08:00"
+    },
+    {
+      "event_type": "assistant_output",
+      "payload": {
+        "text": "Group related files, remove generated clutter, and record the change."
+      },
+      "sequence": 1,
+      "timestamp": "2026-01-15T10:00:01+08:00"
+    },
+    {
+      "event_type": "run_end",
+      "payload": {
+        "status": "completed"
+      },
+      "sequence": 2,
+      "timestamp": "2026-01-15T10:00:01+08:00"
+    }
+  ],
+  "example_id": "file-maintenance-basic-001",
+  "final_output": "Group related files, remove generated clutter, and record the change.",
+  "redaction_applied": false,
+  "run_id": "run-file-maintenance-001",
+  "schema_version": "1.0",
+  "skill_content_sha256": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+  "skill_name": "file-maintenance",
+  "skill_revision": "r2026.01.15",
+  "status": "completed",
+  "token_usage": {
+    "input_tokens": 18,
+    "output_tokens": 12
+  },
+  "trace_id": "trace-file-maintenance-001"
+}

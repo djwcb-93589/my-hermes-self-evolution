@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "my-hermes-self-evolution"
+version = "0.1.0"
+description = "Versioned contracts and offline foundations for MyHermes skill evolution."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+myhermes-evolve = "evolution.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["evolution*"]
