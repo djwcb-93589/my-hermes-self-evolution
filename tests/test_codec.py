@@ -1,4 +1,4 @@
-"""Tests for the JSON codec: round-trip, file format, errors, and atomic writes."""
+"""JSON 编解码器的测试：往返、文件格式、错误和原子写入。"""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ CONTRACT_FACTORIES = [
 
 
 # --------------------------------------------------------------------------- #
-# Round-trip.
+# 往返转换。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("factory", CONTRACT_FACTORIES)
@@ -84,7 +84,7 @@ def test_typed_loader_wrong_type_rejected(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# File format.
+# 文件格式。
 # --------------------------------------------------------------------------- #
 
 def test_file_format_utf8_no_ascii_escape_indented_trailing_newline(tmp_path):
@@ -93,20 +93,20 @@ def test_file_format_utf8_no_ascii_escape_indented_trailing_newline(tmp_path):
     dump_contract(snap, path)
 
     raw_bytes = path.read_bytes()
-    # UTF-8 decodes cleanly.
+    # UTF-8 可以正常解码。
     text = raw_bytes.decode("utf-8")
-    # Trailing newline.
+    # 文件末尾保留换行。
     assert text.endswith("\n")
-    # 2-space indentation (first key begins on the next line indented by 2).
+    # 使用两空格缩进（首个键位于下一行并缩进两格）。
     assert text.startswith('{\n  "')
-    # ensure_ascii=False: the non-ASCII characters are written literally.
+    # ensure_ascii=False：非 ASCII 字符按原样写入。
     assert "维护文档" in text
-    # Root node is a JSON object.
+    # 根节点是 JSON 对象。
     assert isinstance(json.loads(text), dict)
 
 
 # --------------------------------------------------------------------------- #
-# Decode error scenarios.
+# 解码错误场景。
 # --------------------------------------------------------------------------- #
 
 def test_corrupted_json_rejected(tmp_path):
@@ -162,7 +162,7 @@ def test_non_string_contract_type_rejected(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# Dump error scenarios.
+# 写入错误场景。
 # --------------------------------------------------------------------------- #
 
 def test_dump_unknown_object_rejected(tmp_path):
@@ -176,15 +176,15 @@ def test_dump_to_directory_rejected(tmp_path):
 
 
 def test_dump_to_missing_parent_directory_rejected(tmp_path):
-    """The temp file is created in destination.parent; a missing parent dir
-    makes NamedTemporaryFile raise, which the codec wraps as ContractWriteError."""
+"""临时文件创建在 destination.parent；父目录缺失时
+NamedTemporaryFile 会抛错，编解码器会将其包装为 ContractWriteError。"""
     target = tmp_path / "missing-dir" / "contract.json"
     with pytest.raises(ContractWriteError):
         dump_contract(make_skill_snapshot(), target)
 
 
 # --------------------------------------------------------------------------- #
-# Atomic write.
+# 原子写入。
 # --------------------------------------------------------------------------- #
 
 def test_dump_replaces_existing_file(tmp_path):
@@ -214,7 +214,7 @@ def test_os_replace_failure_keeps_old_file(tmp_path, monkeypatch):
     with pytest.raises(ContractWriteError):
         dump_contract(make_skill_snapshot(), path)
 
-    # Old content is preserved and no temp file remains.
+    # 原内容保持不变，且不会留下临时文件。
     assert path.read_text(encoding="utf-8") == "ORIGINAL"
     leftovers = [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")]
     assert leftovers == []
@@ -230,7 +230,7 @@ def test_fsync_failure_cleans_temp_file(tmp_path, monkeypatch):
     with pytest.raises(ContractWriteError):
         dump_contract(make_skill_snapshot(), path)
 
-    # Destination was never created and no temp file remains.
+    # 目标文件从未创建，且不会留下临时文件。
     assert not path.exists()
     leftovers = [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")]
     assert leftovers == []

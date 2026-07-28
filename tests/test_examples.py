@@ -1,4 +1,4 @@
-"""Tests for the five shipped example contracts and their cross-references."""
+"""五个随项目提供的示例合同及其交叉引用的测试。"""
 
 from __future__ import annotations
 

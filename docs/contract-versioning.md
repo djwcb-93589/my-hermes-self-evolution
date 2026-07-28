@@ -1,28 +1,33 @@
 # Contract Versioning
 
-The current contract schema version is `1.0`. This is the version of the JSON data contract, not the Python package version (`0.1.0`); the two numbers describe different compatibility surfaces.
+The current contract schema version is `2.0`. This is the JSON data contract version, not the Python package version (`0.1.0`).
 
-P0.5's completed schema `1.0` is the first contract baseline formally accepted by this project. The contracts from the initial P0 submission are not within the compatibility commitment range. There are no external consumers or production data migrations at this stage, so the existing `1.0` contracts are corrected directly.
+## Version history boundary
+
+```text
+1.0: Skill-specific EvolutionRunManifest and EvaluationTrace
+2.0: generic EvolutionRunManifest and EvaluationTrace using EvolutionTargetRef
+```
+
+Schema `2.0` is an intentional incompatible change. The SkillSnapshot and SkillCandidate subject-matter contracts keep their Skill-specific semantics, but all top-level contracts move to `2.0` to preserve one project-wide contract version.
+
+The earlier P0/P0.5 `1.0` contracts are not production data for this repository. There is no migration tool, no dual-version reader, and no compatibility shim. A `1.0` document is rejected by the `2.0` reader with `UnsupportedSchemaVersionError`; a future `2.1` document is also rejected until explicit reader support is added.
 
 ## Compatibility rules
 
-- A major schema change represents an incompatible contract and must change the major number.
-- A minor schema change may only add compatible optional fields.
-- The current P0.5 reader accepts only the exact version `1.0`.
-- Unknown minor and major versions must be rejected until the reader explicitly supports them.
-- Readers must reject missing required fields.
-- Readers must reject unknown fields instead of guessing their meaning.
-- Readers must not silently repair invalid types, timestamps, lifecycle state, or hashes.
-- Every top-level contract identifies its `contract_type` and `schema_version`.
+- A major schema change represents an incompatible contract and changes the major number.
+- A minor schema change may only add compatible optional fields, but it is not accepted automatically.
+- The current reader accepts only the exact version `2.0`.
+- Unknown minor and major versions are rejected until the reader explicitly supports them.
+- Readers reject missing required fields and unknown fields.
+- Readers do not guess field meanings or silently repair invalid values.
 
-If a future `1.1` contract is designed, its explicit reader support must be implemented together with its fields, validation rules, examples, and documentation. Same-major acceptance is not automatic.
+## Target reference semantics
+
+`EvolutionTargetRef.revision` identifies the complete object version. `EvolutionTargetRef.content_sha256` identifies the specific content unit allowed to evolve. For a Skill, these mean complete `SKILL.md` text and Skill body text respectively. Other targets will define their own exact content units in their target-specific contracts.
 
 ## Stable data rules
 
-Contract files use UTF-8 JSON. Timestamps must include a timezone. SHA-256 values are lowercase 64-character hexadecimal strings. `revision` identifies complete Skill text, while `body_sha256` identifies only Skill body text. Governance revisions are either `legacy` or a sidecar-content SHA-256. JSON is written with stable indentation and atomically replaced so a failed write does not partially overwrite an existing file.
+Contract files use UTF-8 JSON. Timestamps include a timezone. SHA-256 values are lowercase 64-character hexadecimal strings. Nested JSON values are copied into immutable tuples and mapping proxies when contracts are constructed. `to_dict()` returns fresh ordinary lists and dictionaries. JSON files are written with stable indentation and same-directory atomic replacement.
 
-Nested JSON values are copied into immutable tuples and mapping proxies when contracts are constructed. `to_dict()` thaws fresh ordinary lists and dictionaries, so modifying an encoded result cannot mutate the contract.
-
-## Evolution policy
-
-When a future schema revision is needed, update the explicit `to_dict()` / `from_dict()` logic, its validation messages, examples, and this document together. Do not infer a field's meaning from its name or silently reinterpret an old contract. Integration code must continue to treat the contract boundary separately from MyHermes's Python package and production revision governance.
+When a future schema revision is needed, update explicit `to_dict()` / `from_dict()` logic, validation rules, examples, and documentation together. Do not infer a field's meaning from its name.

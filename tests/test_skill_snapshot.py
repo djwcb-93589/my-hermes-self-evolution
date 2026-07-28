@@ -1,4 +1,4 @@
-"""Tests for the SkillSnapshot contract (evolution/contracts/artifact.py)."""
+"""SkillSnapshot 合同（evolution/contracts/artifact.py）的测试。"""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ BLANK_FIELDS = [
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_snapshot_constructs():
@@ -65,7 +65,7 @@ def test_empty_frontmatter_is_allowed():
 
 
 # --------------------------------------------------------------------------- #
-# Required non-blank fields.
+# 必须非空白的字段。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", BLANK_FIELDS)
@@ -76,7 +76,7 @@ def test_blank_required_field_rejected(field, blank):
 
 
 # --------------------------------------------------------------------------- #
-# revision.
+# revision。
 # --------------------------------------------------------------------------- #
 
 def test_revision_matching_raw_text_accepted():
@@ -96,13 +96,13 @@ def test_revision_valid_format_but_mismatch_rejected():
 
 
 def test_raw_text_changed_but_revision_kept_rejected():
-    # Keeping the canonical revision while changing raw_text must mismatch.
+    # 保留规范 revision 但修改 raw_text 时必须不匹配。
     with pytest.raises(ContentHashMismatchError):
         make_skill_snapshot(raw_text="completely different raw text\n")
 
 
 # --------------------------------------------------------------------------- #
-# body_sha256.
+# body_sha256。
 # --------------------------------------------------------------------------- #
 
 def test_body_sha256_matching_body_accepted():
@@ -122,7 +122,7 @@ def test_body_sha256_valid_format_but_mismatch_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# source and managed_by enums.
+# source 和 managed_by 枚举。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("value", [member.value for member in SkillSource])
@@ -143,7 +143,7 @@ def test_source_or_managed_by_invalid_rejected(field, bad):
 
 
 # --------------------------------------------------------------------------- #
-# pinned / can_curate.
+# pinned / can_curate。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize(
@@ -169,7 +169,7 @@ def test_bool_field_rejects_non_bool(field, bad):
 
 
 # --------------------------------------------------------------------------- #
-# logical_path.
+# logical_path。
 # --------------------------------------------------------------------------- #
 
 def test_logical_path_canonical_accepted():
@@ -180,14 +180,14 @@ def test_logical_path_canonical_accepted():
 @pytest.mark.parametrize(
     "bad_path",
     [
-        "/file-maintenance/SKILL.md",  # absolute posix
-        "C:\\skills\\file-maintenance\\SKILL.md",  # windows drive + backslash
-        "skills\\file-maintenance\\SKILL.md",  # backslash separator
-        "skills/../file-maintenance/SKILL.md",  # parent segment
-        "skills/./file-maintenance/SKILL.md",  # dot segment
-        "skills//file-maintenance/SKILL.md",  # empty segment
-        "skills/other-skill/SKILL.md",  # wrong skill name
-        "skills/file-maintenance/OTHER.md",  # wrong filename
+        "/file-maintenance/SKILL.md",  # POSIX 绝对路径
+        "C:\\skills\\file-maintenance\\SKILL.md",  # Windows 驱动器和反斜杠
+        "skills\\file-maintenance\\SKILL.md",  # 反斜杠分隔符
+        "skills/../file-maintenance/SKILL.md",  # 父级路径段
+        "skills/./file-maintenance/SKILL.md",  # 当前路径段
+        "skills//file-maintenance/SKILL.md",  # 空路径段
+        "skills/other-skill/SKILL.md",  # 错误的 Skill 名称
+        "skills/file-maintenance/OTHER.md",  # 错误的文件名
     ],
 )
 def test_logical_path_invalid_rejected(bad_path):
@@ -196,7 +196,7 @@ def test_logical_path_invalid_rejected(bad_path):
 
 
 # --------------------------------------------------------------------------- #
-# Strict fields (from_dict).
+# 严格字段（from_dict）。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", list(_FIELDS))
@@ -229,7 +229,7 @@ def test_wrong_schema_version_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# Known missing rule: skill_id is not enforced to equal f"{source}:{name}".
+# 已知缺失规则：当前没有强制 skill_id 等于 f"{source}:{name}"。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.xfail(
@@ -237,8 +237,7 @@ def test_wrong_schema_version_rejected():
     reason="SkillSnapshot does not yet enforce skill_id == f'{source}:{name}'",
 )
 def test_skill_id_must_equal_source_colon_name():
-    # Desired behavior: a skill_id inconsistent with source and name should be
-    # rejected. The current contract does not validate this relationship, so a
-    # mismatched skill_id is accepted and this assertion fails (xfail).
+    # 期望行为：与 source 和 name 不一致的 skill_id 应被拒绝。
+    # 当前合同尚未校验该关系，因此不匹配的 skill_id 会被接受，断言会失败（xfail）。
     with pytest.raises(InvalidContractFieldError):
         make_skill_snapshot(skill_id="local:totally-different-skill")

@@ -1,10 +1,10 @@
-"""Tests for the integration protocols and public contract exports.
+"""集成 Protocol 和公共合同导出的测试。
 
-Covers:
-* CandidateApplyResult lifecycle validation (evolution/protocols.py).
-* The Protocol boundaries are importable and remain abstract.
-* The public evolution.contracts exports and enum values.
-* The repository does not import the neighboring hermes package.
+覆盖内容：
+* CandidateApplyResult 生命周期校验（evolution/protocols.py）。
+* Protocol 边界可以导入且保持抽象。
+* evolution.contracts 的公共导出和枚举值。
+* 仓库不会导入旁边的 hermes 包。
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ MESSAGE = "applied via controlled boundary"
 
 
 # --------------------------------------------------------------------------- #
-# CandidateApplyResult.
+# CandidateApplyResult。
 # --------------------------------------------------------------------------- #
 
 def test_apply_result_applied_true_requires_new_revision():
@@ -150,8 +150,8 @@ def test_apply_result_message_non_empty():
 
 @pytest.mark.parametrize("bad", [0, 1, "true", None])
 def test_apply_result_applied_must_be_bool(bad):
-    # ensure_bool(self.applied, ...) runs first, so a non-bool applied is
-    # rejected before the new_revision coherency rule is even consulted.
+    # ensure_bool(self.applied, ...) 会先执行，因此非 bool 的 applied
+    # 会在检查 new_revision 一致性规则前被拒绝。
     with pytest.raises(InvalidContractFieldError):
         CandidateApplyResult(
             applied=bad,
@@ -163,7 +163,7 @@ def test_apply_result_applied_must_be_bool(bad):
 
 
 # --------------------------------------------------------------------------- #
-# Protocol boundaries.
+# Protocol 边界。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize(
@@ -173,7 +173,7 @@ def test_apply_result_applied_must_be_bool(bad):
 def test_protocols_are_abstract_protocols(protocol):
     assert issubclass(protocol, Protocol)
     with pytest.raises(TypeError):
-        protocol()  # Protocols cannot be instantiated directly.
+        protocol()  # Protocol 不能直接实例化。
 
 
 def test_protocol_methods_present():
@@ -183,7 +183,7 @@ def test_protocol_methods_present():
 
 
 def test_minimal_fakes_are_structurally_compatible():
-    """A hand-written fake satisfies each protocol's method signature."""
+"""手写的 fake 满足每个 Protocol 的方法签名。"""
 
     class FakeSource:
         def get_skill_snapshot(self, skill_name: str) -> SkillSnapshot:
@@ -214,7 +214,7 @@ def test_minimal_fakes_are_structurally_compatible():
 
 
 def test_protocols_module_defines_no_concrete_adapter():
-    """Only the dataclass result and the three abstract Protocols live here."""
+"""这里仅包含 dataclass 结果和三个抽象 Protocol。"""
 
     own_classes = [
         obj
@@ -235,7 +235,7 @@ def test_protocols_module_defines_no_concrete_adapter():
 
 
 # --------------------------------------------------------------------------- #
-# Public exports.
+# 公共导出。
 # --------------------------------------------------------------------------- #
 
 def test_public_contract_symbols_importable():
@@ -281,7 +281,7 @@ def test_enum_values(enum_type, expected):
 
 
 def test_evolution_does_not_import_hermes():
-    """No module under evolution/ may import the neighboring hermes package."""
+"""evolution/ 下的模块不得导入旁边的 hermes 包。"""
 
     pattern = re.compile(r"^\s*(import\s+hermes(?![\w])|from\s+hermes(?![\w]))", re.MULTILINE)
     evolution_root = Path(__file__).resolve().parent.parent / "evolution"

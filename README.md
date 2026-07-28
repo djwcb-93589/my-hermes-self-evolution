@@ -1,22 +1,23 @@
 # MyHermes Self-Evolution
 
-This is an independent P0.5 foundation repository for offline, governed evolution of MyHermes Skills. It defines strict versioned data contracts and integration boundaries; it does not optimize or apply Skills.
+This is an independent P0-C foundation repository for offline, governed evolution of MyHermes targets. The public run and trace pipeline is generic, while each target keeps its own snapshot, candidate, governance, and application semantics.
 
-## P0.5 implemented
+## P0-C implemented
 
-- Five frozen, slot-based contracts: `SkillSnapshot`, `EvalExample`, `EvaluationTrace`, `SkillCandidate`, and `EvolutionRunManifest`.
-- `SkillSnapshot.revision` is the SHA-256 of the complete `SKILL.md` UTF-8 text.
-- `body_sha256` is the SHA-256 of the Skill `body` text; it is distinct from the complete-file revision.
-- Governance metadata includes `skill_id`, `source`, `managed_by`, `pinned`, and `can_curate`.
-- Governance revisions are either `legacy` or a sidecar-content SHA-256.
-- Explicit `to_dict()` / `from_dict()` conversion with strict field, type, lifecycle, timestamp, enum, and hash validation.
-- Nested JSON payloads, trace errors, and token usage are copied and deeply frozen inside contracts.
+- Exact contract schema version `2.0`.
+- Generic `EvolutionTargetType` and `EvolutionTargetRef` for target identity and two version hashes.
+- Generic `EvolutionRunManifest` and `EvaluationTrace` that carry an embedded target reference.
+- Generic `SnapshotSource`, `EvaluationRunner`, and `CandidateApplier` Protocol boundaries with Skill-specific subprotocols.
+- Skill-specific `SkillSnapshot` and `SkillCandidate` remain responsible for Skill text, governance revisions, and Skill application data.
+- Explicit `to_dict()` / `from_dict()` conversion with strict nested-object validation.
+- Deeply immutable JSON payloads, errors, and token usage.
 - UTF-8 JSON persistence with stable formatting and same-directory atomic replacement.
-- Small `typing.Protocol` interfaces for future integration layers.
-- Five corresponding JSON examples in `examples/`.
+- Five corresponding schema `2.0` JSON examples in `examples/`.
 - A standard-library-only contract validation CLI.
 
-Model calls, real AgentLoop execution, LLM judging, dataset generation, optimization loops, background-review import, database access, candidate application, and production Skill changes are intentionally not implemented in P0.5.
+The currently implemented evolution target is `skill`. `tool_description`, `system_prompt_section`, and `tool_implementation` are reserved target types only; their optimization behavior and target-specific contracts are not implemented.
+
+Model calls, real AgentLoop execution, LLM judging, dataset generation, optimization loops, background-review import, database access, candidate application, and production Skill changes are intentionally not implemented.
 
 ## Layout
 
@@ -31,7 +32,8 @@ my-hermes-self-evolution/
 │   └── contracts/
 ├── docs/
 │   ├── architecture-boundary.md
-│   └── contract-versioning.md
+│   ├── contract-versioning.md
+│   └── target-model.md
 └── examples/
 ```
 
@@ -51,17 +53,17 @@ Validate any one contract file:
 
 ```bash
 uv run myhermes-evolve validate examples/skill_snapshot.json
-python -m evolution validate examples/evaluation_trace.json
+uv run python -m evolution validate examples/evaluation_trace.json
 ```
 
-Successful validation prints the contract type, schema version, and its identifier. Invalid JSON or contract data prints `INVALID` and returns a non-zero exit code. The CLI does not call models, access the network, read the neighboring repository, or write real Skills.
+For a Trace or Run Manifest, the summary includes `target_type` and `target_id`. Invalid JSON or contract data prints `INVALID` and returns a non-zero exit code. The CLI only validates; it does not run, evolve, apply, or migrate anything.
 
 ## Repository relationship
 
-The neighboring `my-hermes` repository is the production application repository. This repository is its independent offline evolution companion. Data crosses the boundary through versioned JSON contracts and future explicit integration protocols. Nothing here automatically modifies the neighboring repository or `<HERMES_HOME>/skills`.
+The neighboring `my-hermes` repository is the production application repository. This repository is its independent offline evolution companion. Data crosses the boundary through versioned JSON contracts and future explicit target-specific integration protocols. Nothing here automatically modifies the neighboring repository or `<HERMES_HOME>/skills`.
 
-See [docs/architecture-boundary.md](docs/architecture-boundary.md) for ownership rules.
+See [docs/architecture-boundary.md](docs/architecture-boundary.md) and [docs/target-model.md](docs/target-model.md).
 
-## Later phases
+## Version boundary
 
-Later work may add trusted snapshot export, real AgentLoop evaluation, trace collection and redaction, candidate comparison, and a governance-controlled application path. Those integrations must preserve revision checks, approval, auditability, and atomic writes. They are not part of P0.5.
+Schema `2.0` is intentionally incompatible with the earlier Skill-specific `1.0` Run Manifest and EvaluationTrace. There is no migration layer and no dual-version reader. See [docs/contract-versioning.md](docs/contract-versioning.md).

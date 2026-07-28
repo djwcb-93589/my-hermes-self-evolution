@@ -1,4 +1,4 @@
-"""Agent execution trace contracts used by offline evaluation."""
+"""离线评估使用的通用 Agent 执行 Trace 合同。"""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from evolution.contracts.common import (
     thaw_json_object,
     ensure_json_object,
 )
+from evolution.contracts.target import EvolutionTargetRef
 from evolution.errors import InvalidContractFieldError
 
 _EVENT_NAME = "trace_event"
@@ -36,10 +37,7 @@ _FIELDS = (
     "trace_id",
     "run_id",
     "example_id",
-    "skill_id",
-    "skill_name",
-    "skill_revision",
-    "skill_body_sha256",
+    "target",
     "status",
     "final_output",
     "events",
@@ -52,7 +50,7 @@ _FIELDS = (
 
 @dataclass(frozen=True, slots=True)
 class TraceEvent:
-    """A single ordered, deeply immutable, JSON-safe trace event."""
+    """一个有序、深层不可变且 JSON 安全的 Trace 事件。"""
 
     sequence: int
     event_type: str
@@ -74,7 +72,7 @@ class TraceEvent:
         freeze_json_object(self.payload, _EVENT_NAME, "payload")
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this event to fresh JSON-compatible basic values."""
+        """将事件转换为全新的 JSON 兼容基础值。"""
 
         self._validate()
         return {
@@ -86,7 +84,7 @@ class TraceEvent:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "TraceEvent":
-        """Strictly restore an event from a decoded JSON object."""
+        """从解码后的 JSON 对象严格恢复事件。"""
 
         object_data = ensure_json_object(data, _EVENT_NAME)
         require_fields(object_data, _EVENT_NAME, _EVENT_FIELDS)
@@ -103,7 +101,7 @@ class TraceEvent:
 
 @dataclass(frozen=True, slots=True)
 class EvaluationTrace:
-    """A finished evaluation result and its ordered event stream."""
+    """一次已结束的通用评估结果及其有序事件流。"""
 
     contract_type: str
     schema_version: str
@@ -112,10 +110,7 @@ class EvaluationTrace:
     run_id: str
     example_id: str
 
-    skill_id: str
-    skill_name: str
-    skill_revision: str
-    skill_body_sha256: str
+    target: EvolutionTargetRef
 
     status: str
     final_output: str
@@ -150,10 +145,12 @@ class EvaluationTrace:
         ensure_non_empty_string(self.trace_id, _CONTRACT_NAME, "trace_id")
         ensure_non_empty_string(self.run_id, _CONTRACT_NAME, "run_id")
         ensure_non_empty_string(self.example_id, _CONTRACT_NAME, "example_id")
-        ensure_non_empty_string(self.skill_id, _CONTRACT_NAME, "skill_id")
-        ensure_non_empty_string(self.skill_name, _CONTRACT_NAME, "skill_name")
-        ensure_sha256(self.skill_revision, _CONTRACT_NAME, "skill_revision")
-        ensure_sha256(self.skill_body_sha256, _CONTRACT_NAME, "skill_body_sha256")
+        if not isinstance(self.target, EvolutionTargetRef):
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.target: expected EvolutionTargetRef; actual "
+                f"{type(self.target).__name__} {self.target!r}"
+            )
+        self.target.to_dict()
         status = ensure_enum_value(self.status, RunStatus, _CONTRACT_NAME, "status")
         if status not in {
             RunStatus.COMPLETED.value,
@@ -236,7 +233,7 @@ class EvaluationTrace:
         ensure_bool(self.redaction_applied, _CONTRACT_NAME, "redaction_applied")
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this trace to fresh ordinary JSON-compatible containers."""
+        """将 Trace 转换为全新的普通 JSON 兼容容器。"""
 
         self._validate()
         return {
@@ -245,10 +242,7 @@ class EvaluationTrace:
             "trace_id": self.trace_id,
             "run_id": self.run_id,
             "example_id": self.example_id,
-            "skill_id": self.skill_id,
-            "skill_name": self.skill_name,
-            "skill_revision": self.skill_revision,
-            "skill_body_sha256": self.skill_body_sha256,
+            "target": self.target.to_dict(),
             "status": self.status,
             "final_output": self.final_output,
             "events": [event.to_dict() for event in self.events],
@@ -260,7 +254,7 @@ class EvaluationTrace:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "EvaluationTrace":
-        """Strictly restore a trace and every nested event."""
+        """从 JSON 对象严格恢复通用 Trace 及其所有嵌套事件。"""
 
         object_data = ensure_json_object(data, _CONTRACT_NAME)
         require_fields(object_data, _CONTRACT_NAME, _FIELDS)
@@ -271,6 +265,12 @@ class EvaluationTrace:
             object_data["schema_version"],
             ContractType.EVALUATION_TRACE,
         )
+        raw_target = object_data["target"]
+        if not isinstance(raw_target, dict):
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.target: expected a JSON object; actual "
+                f"{type(raw_target).__name__} {raw_target!r}"
+            )
         raw_events = object_data["events"]
         if not isinstance(raw_events, list):
             raise InvalidContractFieldError(
@@ -317,14 +317,7 @@ class EvaluationTrace:
             trace_id=ensure_non_empty_string(object_data["trace_id"], _CONTRACT_NAME, "trace_id"),
             run_id=ensure_non_empty_string(object_data["run_id"], _CONTRACT_NAME, "run_id"),
             example_id=ensure_non_empty_string(object_data["example_id"], _CONTRACT_NAME, "example_id"),
-            skill_id=ensure_non_empty_string(object_data["skill_id"], _CONTRACT_NAME, "skill_id"),
-            skill_name=ensure_non_empty_string(object_data["skill_name"], _CONTRACT_NAME, "skill_name"),
-            skill_revision=ensure_sha256(
-                object_data["skill_revision"], _CONTRACT_NAME, "skill_revision"
-            ),
-            skill_body_sha256=ensure_sha256(
-                object_data["skill_body_sha256"], _CONTRACT_NAME, "skill_body_sha256"
-            ),
+            target=EvolutionTargetRef.from_dict(raw_target),
             status=ensure_enum_value(object_data["status"], RunStatus, _CONTRACT_NAME, "status"),
             final_output=ensure_string(object_data["final_output"], _CONTRACT_NAME, "final_output"),
             events=tuple(events),

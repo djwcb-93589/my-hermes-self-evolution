@@ -10,7 +10,7 @@
   "name": "file-maintenance",
   "raw_text": "---\nname: file-maintenance\n---\n\nKeep project files organized and document changes.\n",
   "revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "skill_id": "local:file-maintenance",
   "source": "local",
   "managed_by": "curator",

@@ -1,4 +1,4 @@
-"""Module entry point for ``python -m evolution``."""
+"""`python -m evolution` 的模块入口。"""
 
 from evolution.cli import main
 

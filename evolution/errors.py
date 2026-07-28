@@ -1,41 +1,41 @@
-"""Structured errors raised by the self-evolution contracts and codec."""
+"""自进化合同和编解码器抛出的结构化错误。"""
 
 
 class EvolutionError(Exception):
-    """Base class for expected self-evolution errors."""
+    """预期的自进化错误基类。"""
 
 
 class ContractValidationError(EvolutionError):
-    """A decoded or constructed contract does not satisfy its contract."""
+    """解码或构造出的合同不满足合同约束。"""
 
 
 class UnsupportedSchemaVersionError(ContractValidationError):
-    """The contract uses an unsupported schema major version."""
+    """合同使用了不支持的 schema 主版本。"""
 
 
 class ContractTypeMismatchError(ContractValidationError):
-    """A contract type is missing, unknown, or differs from the expected type."""
+    """合同类型缺失、未知或与预期类型不一致。"""
 
 
 class MissingContractFieldError(ContractValidationError):
-    """A required contract field is absent."""
+    """合同缺少必填字段。"""
 
 
 class UnknownContractFieldError(ContractValidationError):
-    """A contract contains a field that its schema does not define."""
+    """合同包含 schema 未定义的字段。"""
 
 
 class InvalidContractFieldError(ContractValidationError):
-    """A contract field has an invalid type or value."""
+    """合同字段的类型或值无效。"""
 
 
 class ContentHashMismatchError(ContractValidationError):
-    """A content hash does not match the associated text."""
+    """内容哈希与关联文本不一致。"""
 
 
 class ContractDecodeError(EvolutionError):
-    """A file cannot be decoded as a JSON contract document."""
+    """文件无法解码为 JSON 合同文档。"""
 
 
 class ContractWriteError(EvolutionError):
-    """A contract cannot be durably written to its destination."""
+    """合同无法可靠写入目标位置。"""

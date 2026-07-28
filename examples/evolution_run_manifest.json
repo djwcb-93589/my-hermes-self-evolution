@@ -1,7 +1,4 @@
 {
-  "baseline_body_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
-  "baseline_governance_revision": "legacy",
-  "baseline_revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
   "completed_at": "2026-01-15T10:03:00+08:00",
   "contract_type": "evolution_run_manifest",
   "created_at": "2026-01-15T10:00:00+08:00",
@@ -12,8 +9,13 @@
   "optimizer_name": null,
   "random_seed": 7,
   "run_id": "run-file-maintenance-001",
-  "schema_version": "1.0",
-  "skill_id": "local:file-maintenance",
-  "skill_name": "file-maintenance",
-  "status": "completed"
+  "schema_version": "2.0",
+  "status": "completed",
+  "target": {
+    "content_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+    "display_name": "file-maintenance",
+    "revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+    "target_id": "local:file-maintenance",
+    "target_type": "skill"
+  }
 }

@@ -1,4 +1,4 @@
-"""Tests for the SkillCandidate contract (evolution/contracts/candidate.py)."""
+"""SkillCandidate 合同（evolution/contracts/candidate.py）的测试。"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ NON_EMPTY_FIELDS = [
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_candidate_constructs():
@@ -55,7 +55,7 @@ def test_from_dict_restores_feedback_ids_as_tuple():
 
 
 # --------------------------------------------------------------------------- #
-# body / body_sha256.
+# body / body_sha256。
 # --------------------------------------------------------------------------- #
 
 def test_body_sha256_matches_body_when_body_changes():
@@ -81,7 +81,7 @@ def test_body_sha256_mismatch_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# baseline fields.
+# baseline 字段。
 # --------------------------------------------------------------------------- #
 
 def test_baseline_revision_invalid_format_rejected():
@@ -108,7 +108,7 @@ def test_baseline_body_sha256_invalid_format_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# parent_candidate_id.
+# parent_candidate_id。
 # --------------------------------------------------------------------------- #
 
 def test_parent_candidate_id_can_be_none():
@@ -126,7 +126,7 @@ def test_parent_candidate_id_equal_to_candidate_id_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# feedback_ids.
+# feedback_ids。
 # --------------------------------------------------------------------------- #
 
 def test_feedback_ids_accepts_tuple():
@@ -145,7 +145,7 @@ def test_feedback_ids_rejects_whitespace_member():
 
 
 # --------------------------------------------------------------------------- #
-# created_at.
+# created_at。
 # --------------------------------------------------------------------------- #
 
 def test_created_at_requires_timezone():
@@ -154,7 +154,7 @@ def test_created_at_requires_timezone():
 
 
 # --------------------------------------------------------------------------- #
-# Non-empty string fields.
+# 非空字符串字段。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", NON_EMPTY_FIELDS)
@@ -165,7 +165,7 @@ def test_non_empty_field_rejects_blank(field, blank):
 
 
 # --------------------------------------------------------------------------- #
-# Strict fields (from_dict).
+# 严格字段（from_dict）。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", list(CANDIDATE_FIELDS))

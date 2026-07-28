@@ -1,4 +1,4 @@
-"""Shared enums, JSON freezing, and small validation helpers."""
+"""共享枚举、JSON 冻结工具和精简校验辅助函数。"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from evolution.errors import (
     UnsupportedSchemaVersionError,
 )
 
-CONTRACT_SCHEMA_VERSION = "1.0"
+CONTRACT_SCHEMA_VERSION = "2.0"
 
 
 class ContractType(StrEnum):
@@ -30,8 +30,11 @@ class ContractType(StrEnum):
     EVOLUTION_RUN_MANIFEST = "evolution_run_manifest"
 
 
-class ArtifactType(StrEnum):
+class EvolutionTargetType(StrEnum):
     SKILL = "skill"
+    TOOL_DESCRIPTION = "tool_description"
+    SYSTEM_PROMPT_SECTION = "system_prompt_section"
+    TOOL_IMPLEMENTATION = "tool_implementation"
 
 
 class DatasetSource(StrEnum):
@@ -85,7 +88,7 @@ _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 def describe_value(value: object) -> str:
-    """Return a compact, useful description for validation messages."""
+    """为校验错误返回紧凑且有用的值描述。"""
 
     return f"{type(value).__name__} {value!r}"
 
@@ -93,7 +96,7 @@ def describe_value(value: object) -> str:
 def ensure_json_object(
     value: object, contract_name: str, field_name: str = "document"
 ) -> dict[str, object]:
-    """Require a decoded JSON object represented by a string-keyed dict."""
+    """要求解码后的 JSON 对象使用字符串键的字典表示。"""
 
     if not isinstance(value, dict):
         raise InvalidContractFieldError(
@@ -111,7 +114,7 @@ def ensure_json_object(
 def require_fields(
     data: dict[str, object], contract_name: str, fields: Iterable[str]
 ) -> None:
-    """Reject a mapping that is missing any required fields."""
+    """拒绝缺少任一必填字段的映射。"""
 
     for field_name in fields:
         if field_name not in data:
@@ -123,7 +126,7 @@ def require_fields(
 def reject_unknown_fields(
     data: dict[str, object], contract_name: str, fields: Iterable[str]
 ) -> None:
-    """Reject fields that are not part of the explicit contract schema."""
+    """拒绝不属于显式合同 schema 的字段。"""
 
     allowed = set(fields)
     for field_name in data:
@@ -139,7 +142,7 @@ def ensure_contract_header_values(
     schema_version: object,
     expected_type: ContractType,
 ) -> None:
-    """Validate the two fields shared by every top-level contract."""
+    """校验所有顶层合同共有的两个字段。"""
 
     if not isinstance(contract_type, str) or contract_type != expected_type.value:
         raise ContractTypeMismatchError(
@@ -150,7 +153,7 @@ def ensure_contract_header_values(
 
 
 def ensure_schema_version(value: object, contract_name: str, field_name: str) -> str:
-    """Require the one schema version explicitly supported by this reader."""
+    """要求使用当前 reader 显式支持的唯一 schema 版本。"""
 
     if not isinstance(value, str):
         raise InvalidContractFieldError(
@@ -166,7 +169,7 @@ def ensure_schema_version(value: object, contract_name: str, field_name: str) ->
 
 
 def ensure_string(value: object, contract_name: str, field_name: str) -> str:
-    """Require a string, allowing empty strings where the field permits them."""
+    """要求字段为字符串；字段规则允许时可以为空。"""
 
     if not isinstance(value, str):
         raise InvalidContractFieldError(
@@ -176,7 +179,7 @@ def ensure_string(value: object, contract_name: str, field_name: str) -> str:
 
 
 def ensure_non_empty_string(value: object, contract_name: str, field_name: str) -> str:
-    """Require a non-blank string."""
+    """要求字段为非空白字符串。"""
 
     result = ensure_string(value, contract_name, field_name)
     if not result.strip():
@@ -189,7 +192,7 @@ def ensure_non_empty_string(value: object, contract_name: str, field_name: str) 
 def ensure_optional_non_empty_string(
     value: object, contract_name: str, field_name: str
 ) -> str | None:
-    """Require either None or a non-blank string."""
+    """要求字段为 None 或非空白字符串。"""
 
     if value is None:
         return None
@@ -197,7 +200,7 @@ def ensure_optional_non_empty_string(
 
 
 def parse_timezone_datetime(value: object, contract_name: str, field_name: str) -> datetime:
-    """Parse an ISO 8601 datetime and require an explicit timezone offset."""
+    """解析 ISO 8601 时间，并要求显式时区偏移。"""
 
     text = ensure_string(value, contract_name, field_name)
     try:
@@ -216,7 +219,7 @@ def parse_timezone_datetime(value: object, contract_name: str, field_name: str) 
 
 
 def ensure_timezone_datetime(value: object, contract_name: str, field_name: str) -> str:
-    """Validate and return a timezone-aware ISO 8601 datetime string."""
+    """校验并返回带时区的 ISO 8601 时间字符串。"""
 
     text = ensure_string(value, contract_name, field_name)
     parse_timezone_datetime(text, contract_name, field_name)
@@ -224,7 +227,7 @@ def ensure_timezone_datetime(value: object, contract_name: str, field_name: str)
 
 
 def ensure_sha256(value: object, contract_name: str, field_name: str) -> str:
-    """Require a lowercase hexadecimal SHA-256 digest."""
+    """要求使用小写十六进制 SHA-256 摘要。"""
 
     text = ensure_string(value, contract_name, field_name)
     if _SHA256_PATTERN.fullmatch(text) is None:
@@ -238,7 +241,7 @@ def ensure_sha256(value: object, contract_name: str, field_name: str) -> str:
 def ensure_governance_revision(
     value: object, contract_name: str, field_name: str
 ) -> str:
-    """Require the legacy marker or a sidecar-content SHA-256 digest."""
+    """要求使用 legacy 标记或 sidecar 内容的 SHA-256 摘要。"""
 
     text = ensure_string(value, contract_name, field_name)
     if text == "legacy" or _SHA256_PATTERN.fullmatch(text) is not None:
@@ -250,7 +253,7 @@ def ensure_governance_revision(
 
 
 def sha256_text(text: str) -> str:
-    """Return the SHA-256 digest of UTF-8 encoded text."""
+    """返回文本 UTF-8 编码后的 SHA-256 摘要。"""
 
     if not isinstance(text, str):
         raise TypeError(f"sha256_text expected str; actual {describe_value(text)}")
@@ -260,7 +263,7 @@ def sha256_text(text: str) -> str:
 def ensure_enum_value(
     value: object, enum_type: type[StrEnum], contract_name: str, field_name: str
 ) -> str:
-    """Require a string belonging to a specific StrEnum."""
+    """要求字符串属于指定的 StrEnum。"""
 
     text = ensure_string(value, contract_name, field_name)
     allowed = tuple(member.value for member in enum_type)
@@ -274,7 +277,7 @@ def ensure_enum_value(
 def ensure_string_tuple(
     value: object, contract_name: str, field_name: str
 ) -> tuple[str, ...]:
-    """Require a tuple of unique, non-blank strings for a Python contract."""
+    """要求 Python 合同中的字符串 tuple 成员唯一且非空白。"""
 
     if not isinstance(value, tuple):
         raise InvalidContractFieldError(
@@ -292,7 +295,7 @@ def ensure_string_tuple(
 def freeze_json_value(
     value: object, contract_name: str, field_name: str
 ) -> FrozenJSONValue:
-    """Recursively copy JSON data into immutable tuples and mapping proxies."""
+    """递归复制 JSON 数据，并转换为不可变 tuple 和映射代理。"""
 
     if value is None or isinstance(value, (str, int, bool)):
         return value
@@ -325,7 +328,7 @@ def freeze_json_value(
 def freeze_json_object(
     value: object, contract_name: str, field_name: str
 ) -> Mapping[str, FrozenJSONValue]:
-    """Recursively copy a JSON object into an immutable mapping."""
+    """递归复制 JSON 对象，并转换为不可变映射。"""
 
     if not isinstance(value, Mapping):
         raise InvalidContractFieldError(
@@ -340,7 +343,7 @@ def freeze_json_object(
 
 
 def thaw_json_value(value: FrozenJSONValue) -> object:
-    """Convert immutable JSON data into fresh JSON-compatible containers."""
+    """将不可变 JSON 数据转换为全新的 JSON 兼容容器。"""
 
     if isinstance(value, Mapping):
         return {key: thaw_json_value(item) for key, item in value.items()}
@@ -350,13 +353,13 @@ def thaw_json_value(value: FrozenJSONValue) -> object:
 
 
 def thaw_json_object(value: Mapping[str, FrozenJSONValue]) -> dict[str, object]:
-    """Convert an immutable JSON object to a fresh ordinary dictionary."""
+    """将不可变 JSON 对象转换为全新的普通字典。"""
 
     return cast(dict[str, object], thaw_json_value(value))
 
 
 def ensure_json_value(value: object, contract_name: str, field_name: str) -> None:
-    """Validate a JSON value without retaining or mutating the input."""
+    """校验 JSON 值，但不保留或修改输入对象。"""
 
     freeze_json_value(value, contract_name, field_name)
 
@@ -364,14 +367,14 @@ def ensure_json_value(value: object, contract_name: str, field_name: str) -> Non
 def ensure_json_object_value(
     value: object, contract_name: str, field_name: str
 ) -> dict[str, object]:
-    """Validate a JSON object and return a shallow ordinary copy."""
+    """校验 JSON 对象并返回普通容器副本。"""
 
     frozen = freeze_json_object(value, contract_name, field_name)
     return thaw_json_object(frozen)
 
 
 def ensure_int(value: object, contract_name: str, field_name: str, minimum: int = 0) -> int:
-    """Require an integer without accepting bool as an integer."""
+    """要求整数，且不能把 bool 当作整数接受。"""
 
     if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
         raise InvalidContractFieldError(
@@ -382,7 +385,7 @@ def ensure_int(value: object, contract_name: str, field_name: str, minimum: int 
 
 
 def ensure_bool(value: object, contract_name: str, field_name: str) -> bool:
-    """Require an actual bool rather than a truthy substitute."""
+    """要求真正的 bool，而不是其他真值对象。"""
 
     if not isinstance(value, bool):
         raise InvalidContractFieldError(

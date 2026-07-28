@@ -1,4 +1,4 @@
-"""Tests for the EvolutionRunManifest contract (evolution/contracts/run.py)."""
+"""EvolutionRunManifest 合同（evolution/contracts/run.py）的测试。"""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ OPTIONAL_STRING_FIELDS = ["optimizer_name", "optimizer_model", "judge_model"]
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_completed_manifest_constructs():
@@ -53,7 +53,7 @@ def test_terminal_status_constructs_with_completed_at(status):
 
 
 # --------------------------------------------------------------------------- #
-# Lifecycle rules.
+# 生命周期规则。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("status", ["completed", "failed", "cancelled"])
@@ -84,7 +84,7 @@ def test_completed_at_equal_to_created_at_allowed():
 
 
 def test_completed_at_correctly_ordered_across_timezones():
-    # 2026-01-15T10:00:00+08:00 == 02:00Z; 03:00Z is one hour later.
+    # 2026-01-15T10:00:00+08:00 等于 02:00Z；03:00Z 晚一小时。
     manifest = make_run_manifest(
         status="completed",
         created_at="2026-01-15T10:00:00+08:00",
@@ -94,7 +94,7 @@ def test_completed_at_correctly_ordered_across_timezones():
 
 
 def test_completed_at_earlier_across_timezones_rejected():
-    # 2026-01-15T10:00:00+08:00 == 02:00Z; 01:00Z is one hour earlier.
+    # 2026-01-15T10:00:00+08:00 等于 02:00Z；01:00Z 早一小时。
     with pytest.raises(InvalidContractFieldError):
         make_run_manifest(
             status="completed",
@@ -114,7 +114,7 @@ def test_completed_at_without_timezone_rejected():
 
 
 # --------------------------------------------------------------------------- #
-# Other fields.
+# 其他字段。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", NON_EMPTY_FIELDS)
@@ -175,7 +175,7 @@ def test_optional_string_field_rejects_blank(field, blank):
 
 
 # --------------------------------------------------------------------------- #
-# Strict fields (from_dict).
+# 严格字段（from_dict）。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", list(MANIFEST_FIELDS))

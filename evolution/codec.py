@@ -1,4 +1,4 @@
-"""Explicit JSON encoding, decoding, and atomic persistence for contracts."""
+"""合同的显式 JSON 编解码和原子持久化。"""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ Contract = (
 
 
 def dump_contract(contract: Contract, path: str | Path) -> None:
-    """Durably write a known contract using same-directory atomic replacement."""
+    """使用同目录原子替换可靠写入已知合同。"""
 
     if not isinstance(
         contract,
@@ -89,7 +89,7 @@ def dump_contract(contract: Contract, path: str | Path) -> None:
             try:
                 temporary_path.unlink()
             except OSError:
-                # The primary write error is more useful than a cleanup error.
+                # 主写入错误比清理错误更有诊断价值。
                 pass
 
 
@@ -120,7 +120,7 @@ def _read_json_object(path: str | Path) -> dict[str, object]:
 
 
 def load_contract(path: str | Path) -> Contract:
-    """Decode a contract by reading its explicit ``contract_type`` first."""
+    """先读取显式的 `contract_type`，再解码合同。"""
 
     data = _read_json_object(path)
     contract_type = data.get("contract_type")
@@ -156,30 +156,30 @@ def _load_expected(path: str | Path, expected_type: type[Contract]) -> Contract:
 
 
 def load_skill_snapshot(path: str | Path) -> SkillSnapshot:
-    """Load and validate a SkillSnapshot JSON document."""
+    """加载并校验 SkillSnapshot JSON 文档。"""
 
     return cast(SkillSnapshot, _load_expected(path, SkillSnapshot))
 
 
 def load_eval_example(path: str | Path) -> EvalExample:
-    """Load and validate an EvalExample JSON document."""
+    """加载并校验 EvalExample JSON 文档。"""
 
     return cast(EvalExample, _load_expected(path, EvalExample))
 
 
 def load_evaluation_trace(path: str | Path) -> EvaluationTrace:
-    """Load and validate an EvaluationTrace JSON document."""
+    """加载并校验 EvaluationTrace JSON 文档。"""
 
     return cast(EvaluationTrace, _load_expected(path, EvaluationTrace))
 
 
 def load_skill_candidate(path: str | Path) -> SkillCandidate:
-    """Load and validate a SkillCandidate JSON document."""
+    """加载并校验 SkillCandidate JSON 文档。"""
 
     return cast(SkillCandidate, _load_expected(path, SkillCandidate))
 
 
 def load_evolution_run_manifest(path: str | Path) -> EvolutionRunManifest:
-    """Load and validate an EvolutionRunManifest JSON document."""
+    """加载并校验 EvolutionRunManifest JSON 文档。"""
 
     return cast(EvolutionRunManifest, _load_expected(path, EvolutionRunManifest))

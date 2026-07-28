@@ -1,4 +1,4 @@
-"""Immutable candidate Skill versions for later, controlled application."""
+"""供后续受控应用的不可变候选 Skill 版本。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from evolution.contracts.common import (
     ContractType,
+    EvolutionTargetType,
     ensure_contract_header_values,
     ensure_governance_revision,
     ensure_non_empty_string,
@@ -20,6 +21,7 @@ from evolution.contracts.common import (
     ensure_json_object,
 )
 from evolution.errors import ContentHashMismatchError, InvalidContractFieldError
+from evolution.contracts.target import EvolutionTargetRef
 
 _CONTRACT_NAME = "skill_candidate"
 _FIELDS = (
@@ -43,7 +45,7 @@ _FIELDS = (
 
 @dataclass(frozen=True, slots=True)
 class SkillCandidate:
-    """A proposed Skill body with enough provenance for later governance."""
+    """包含足够来源信息、可供后续治理的候选 Skill 正文。"""
 
     contract_type: str
     schema_version: str
@@ -110,7 +112,7 @@ class SkillCandidate:
         ensure_timezone_datetime(self.created_at, _CONTRACT_NAME, "created_at")
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this candidate to JSON-compatible basic values."""
+        """将候选版本转换为 JSON 兼容的基础值。"""
 
         self._validate()
         return {
@@ -131,9 +133,21 @@ class SkillCandidate:
             "created_at": self.created_at,
         }
 
+    def baseline_target_ref(self) -> EvolutionTargetRef:
+        """将候选版本的基线转换为通用目标引用。"""
+
+        self._validate()
+        return EvolutionTargetRef(
+            target_type=EvolutionTargetType.SKILL.value,
+            target_id=self.skill_id,
+            display_name=self.skill_name,
+            revision=self.baseline_revision,
+            content_sha256=self.baseline_body_sha256,
+        )
+
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "SkillCandidate":
-        """Strictly restore a candidate from a decoded JSON object."""
+        """从解码后的 JSON 对象严格恢复候选版本。"""
 
         object_data = ensure_json_object(data, _CONTRACT_NAME)
         require_fields(object_data, _CONTRACT_NAME, _FIELDS)

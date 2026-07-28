@@ -1,4 +1,4 @@
-"""Versioned snapshots of complete Skill documents and governance metadata."""
+"""完整 Skill 文档及治理元数据的版本化快照。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import re
 
 from evolution.contracts.common import (
     ContractType,
+    EvolutionTargetType,
     SkillManagedBy,
     SkillSource,
     ensure_bool,
@@ -24,6 +25,7 @@ from evolution.contracts.common import (
     ensure_json_object,
 )
 from evolution.errors import ContentHashMismatchError, InvalidContractFieldError
+from evolution.contracts.target import EvolutionTargetRef
 
 _CONTRACT_NAME = "skill_snapshot"
 _FIELDS = (
@@ -49,7 +51,7 @@ _WINDOWS_ABSOLUTE_PATH = re.compile(r"^[A-Za-z]:")
 
 
 def _ensure_logical_skill_path(value: object, name: str) -> str:
-    """Require a portable logical path for the named Skill."""
+    """要求指定 Skill 使用可移植的逻辑路径。"""
 
     path = ensure_non_empty_string(value, _CONTRACT_NAME, "logical_path")
     if "\\" in path:
@@ -78,7 +80,7 @@ def _ensure_logical_skill_path(value: object, name: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class SkillSnapshot:
-    """An immutable snapshot of one complete Skill file and its governance state."""
+    """一个完整 Skill 文件及其治理状态的不可变快照。"""
 
     contract_type: str
     schema_version: str
@@ -148,7 +150,7 @@ class SkillSnapshot:
         ensure_timezone_datetime(self.captured_at, _CONTRACT_NAME, "captured_at")
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this snapshot to JSON-compatible basic values."""
+        """将快照转换为 JSON 兼容的基础值。"""
 
         self._validate()
         return {
@@ -171,9 +173,21 @@ class SkillSnapshot:
             "captured_at": self.captured_at,
         }
 
+    def to_target_ref(self) -> EvolutionTargetRef:
+        """将 Skill 快照转换为通用目标引用，不丢失快照本身。"""
+
+        self._validate()
+        return EvolutionTargetRef(
+            target_type=EvolutionTargetType.SKILL.value,
+            target_id=self.skill_id,
+            display_name=self.name,
+            revision=self.revision,
+            content_sha256=self.body_sha256,
+        )
+
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "SkillSnapshot":
-        """Strictly restore a snapshot from a decoded JSON object."""
+        """从解码后的 JSON 对象严格恢复快照。"""
 
         object_data = ensure_json_object(data, _CONTRACT_NAME)
         require_fields(object_data, _CONTRACT_NAME, _FIELDS)

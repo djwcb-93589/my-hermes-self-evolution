@@ -1,9 +1,8 @@
-"""Shared canonical data and construction factories for the P0-B test suite.
+"""P0-B 测试套件共享的规范数据和构造工厂。
 
-The factories below build *valid* contract instances using a single canonical
-skill (``file-maintenance``). Every factory accepts keyword overrides so a test
-can flip exactly one field and observe the resulting validation error. Hashes are
-always computed from real text via :func:`sha256_text`; none are hand written.
+下面的工厂使用同一个规范 Skill（``file-maintenance``）构造*有效*合同实例。
+每个工厂都接受关键字覆盖，便于只修改一个字段并观察校验错误。哈希始终由
+真实文本通过 :func:`sha256_text` 计算，不使用手工填写的值。
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from evolution.contracts import (
 from evolution.contracts.common import sha256_text
 
 # --------------------------------------------------------------------------- #
-# Canonical, shared test data.
+# 共享的规范测试数据。
 # --------------------------------------------------------------------------- #
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,12 +38,12 @@ RAW_TEXT = "---\nname: file-maintenance\n---\n\nKeep project files organized and
 BODY = "Keep project files organized and document changes.\n"
 REVISION = sha256_text(RAW_TEXT)
 BODY_SHA256 = sha256_text(BODY)
-# A valid SHA-256 that is guaranteed *not* to match the canonical texts above.
+# 一个合法 SHA-256，且保证不会匹配上面的规范文本。
 OTHER_SHA256 = sha256_text("an unrelated piece of content used only as a stand-in hash")
 
 CAPTURED_AT = "2026-01-15T10:00:00+08:00"
 
-# EvalExample canonical values.
+# EvalExample 规范值。
 EXAMPLE_ID = "file-maintenance-basic-001"
 TASK_INPUT = "Explain how to keep a small project directory organized after a file change."
 EXPECTED_BEHAVIOR = (
@@ -52,14 +51,14 @@ EXPECTED_BEHAVIOR = (
 )
 EXAMPLE_CATEGORY = "file_maintenance"
 
-# Trace canonical values.
+# Trace 规范值。
 TRACE_ID = "trace-file-maintenance-001"
 RUN_ID = "run-file-maintenance-001"
 EVENT_TS = "2026-01-15T10:00:01+08:00"
 FINAL_OUTPUT = "Group related files, remove generated clutter, and record the change."
 TOKEN_USAGE = {"input_tokens": 18, "output_tokens": 12}
 
-# SkillCandidate canonical values.
+# SkillCandidate 规范值。
 CANDIDATE_ID = "candidate-file-maintenance-002"
 CANDIDATE_BODY = (
     "Keep project files organized, document changes, and preserve reversible edits.\n"
@@ -68,7 +67,7 @@ CANDIDATE_BODY_SHA256 = sha256_text(CANDIDATE_BODY)
 CANDIDATE_CREATED_AT = "2026-01-15T10:02:00+08:00"
 FEEDBACK_IDS = ("feedback-file-maintenance-001",)
 
-# EvolutionRunManifest canonical values.
+# EvolutionRunManifest 规范值。
 DATASET_ID = "golden-file-maintenance"
 DATASET_VERSION = "1.0.0"
 RANDOM_SEED = 7
@@ -77,11 +76,11 @@ MANIFEST_COMPLETED_AT = "2026-01-15T10:03:00+08:00"
 
 
 # --------------------------------------------------------------------------- #
-# SkillSnapshot.
+# SkillSnapshot。
 # --------------------------------------------------------------------------- #
 
 def make_skill_snapshot(**overrides) -> SkillSnapshot:
-    """Build a valid SkillSnapshot, applying single-field keyword overrides."""
+"""构造有效的 SkillSnapshot，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="skill_snapshot",
@@ -107,11 +106,11 @@ def make_skill_snapshot(**overrides) -> SkillSnapshot:
 
 
 # --------------------------------------------------------------------------- #
-# EvalExample.
+# EvalExample。
 # --------------------------------------------------------------------------- #
 
 def make_eval_example(**overrides) -> EvalExample:
-    """Build a valid EvalExample, applying single-field keyword overrides."""
+"""构造有效的 EvalExample，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="eval_example",
@@ -132,11 +131,11 @@ def make_eval_example(**overrides) -> EvalExample:
 
 
 # --------------------------------------------------------------------------- #
-# TraceEvent.
+# TraceEvent。
 # --------------------------------------------------------------------------- #
 
 def make_trace_event(**overrides) -> TraceEvent:
-    """Build a valid TraceEvent, applying single-field keyword overrides."""
+"""构造有效的 TraceEvent，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         sequence=0,
@@ -169,11 +168,11 @@ def _default_events() -> tuple[TraceEvent, ...]:
 
 
 # --------------------------------------------------------------------------- #
-# EvaluationTrace.
+# EvaluationTrace。
 # --------------------------------------------------------------------------- #
 
 def make_evaluation_trace(**overrides) -> EvaluationTrace:
-    """Build a valid completed EvaluationTrace, applying keyword overrides."""
+"""构造有效的已完成 EvaluationTrace，并应用关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="evaluation_trace",
@@ -198,11 +197,11 @@ def make_evaluation_trace(**overrides) -> EvaluationTrace:
 
 
 # --------------------------------------------------------------------------- #
-# SkillCandidate.
+# SkillCandidate。
 # --------------------------------------------------------------------------- #
 
 def make_skill_candidate(**overrides) -> SkillCandidate:
-    """Build a valid SkillCandidate, applying single-field keyword overrides."""
+"""构造有效的 SkillCandidate，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="skill_candidate",
@@ -226,11 +225,11 @@ def make_skill_candidate(**overrides) -> SkillCandidate:
 
 
 # --------------------------------------------------------------------------- #
-# EvolutionRunManifest.
+# EvolutionRunManifest。
 # --------------------------------------------------------------------------- #
 
 def make_run_manifest(**overrides) -> EvolutionRunManifest:
-    """Build a valid completed EvolutionRunManifest, applying keyword overrides."""
+"""构造有效的已完成 EvolutionRunManifest，并应用关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="evolution_run_manifest",

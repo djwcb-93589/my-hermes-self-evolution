@@ -1,4 +1,4 @@
-"""Tests for the EvaluationTrace contract (evolution/contracts/trace.py)."""
+"""EvaluationTrace 合同（evolution/contracts/trace.py）的测试。"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ ID_FIELDS = ["trace_id", "run_id", "example_id", "skill_id", "skill_name"]
 
 
 def _events(*specs) -> tuple:
-    """Build a tuple of TraceEvents from (sequence, event_type) specs."""
+"""根据（sequence，event_type）规格构造 TraceEvent tuple。"""
 
     return tuple(
         make_trace_event(sequence=seq, event_type=etype, payload={})
@@ -28,7 +28,7 @@ def _events(*specs) -> tuple:
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_completed_trace_constructs():
@@ -57,7 +57,7 @@ def test_round_trip_cancelled():
 
 
 # --------------------------------------------------------------------------- #
-# status.
+# status。
 # --------------------------------------------------------------------------- #
 
 def test_status_completed_allowed():
@@ -94,7 +94,7 @@ def test_status_invalid_rejected(status):
 
 
 # --------------------------------------------------------------------------- #
-# completed rules.
+# completed 规则。
 # --------------------------------------------------------------------------- #
 
 def test_completed_rejects_empty_final_output():
@@ -113,7 +113,7 @@ def test_completed_rejects_non_none_error():
 
 
 # --------------------------------------------------------------------------- #
-# failed rules.
+# failed 规则。
 # --------------------------------------------------------------------------- #
 
 def test_failed_rejects_none_error():
@@ -138,7 +138,7 @@ def test_cancelled_rejects_empty_error_object():
 
 
 # --------------------------------------------------------------------------- #
-# events.
+# events。
 # --------------------------------------------------------------------------- #
 
 def test_events_must_be_tuple():
@@ -203,7 +203,7 @@ def test_events_reject_non_trace_event_member():
 
 
 # --------------------------------------------------------------------------- #
-# token_usage.
+# token_usage。
 # --------------------------------------------------------------------------- #
 
 def test_token_usage_accepts_non_negative_ints():
@@ -257,7 +257,7 @@ def test_to_dict_token_usage_mutation_does_not_affect_trace():
 
 
 # --------------------------------------------------------------------------- #
-# error deep freeze.
+# error 深层冻结。
 # --------------------------------------------------------------------------- #
 
 def test_error_input_mutation_does_not_affect_trace():
@@ -293,7 +293,7 @@ def test_to_dict_error_mutation_does_not_affect_trace():
 
 
 # --------------------------------------------------------------------------- #
-# Other fields.
+# 其他字段。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", ["skill_revision", "skill_body_sha256"])
@@ -326,7 +326,7 @@ def test_id_field_rejects_blank(field, blank):
 
 
 # --------------------------------------------------------------------------- #
-# Strict fields (from_dict).
+# 严格字段（from_dict）。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", list(TRACE_FIELDS))

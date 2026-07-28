@@ -1,4 +1,4 @@
-"""Metadata for one offline self-evolution run."""
+"""一次离线自进化运行的通用元数据。"""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ from evolution.contracts.common import (
     RunStatus,
     ensure_contract_header_values,
     ensure_enum_value,
-    ensure_governance_revision,
     ensure_int,
     ensure_non_empty_string,
     ensure_optional_non_empty_string,
-    ensure_sha256,
     ensure_string,
     ensure_timezone_datetime,
     parse_timezone_datetime,
@@ -21,6 +19,7 @@ from evolution.contracts.common import (
     require_fields,
     ensure_json_object,
 )
+from evolution.contracts.target import EvolutionTargetRef
 from evolution.errors import InvalidContractFieldError
 
 _CONTRACT_NAME = "evolution_run_manifest"
@@ -29,11 +28,7 @@ _FIELDS = (
     "schema_version",
     "run_id",
     "status",
-    "skill_id",
-    "skill_name",
-    "baseline_revision",
-    "baseline_governance_revision",
-    "baseline_body_sha256",
+    "target",
     "dataset_id",
     "dataset_version",
     "random_seed",
@@ -47,7 +42,7 @@ _FIELDS = (
 
 @dataclass(frozen=True, slots=True)
 class EvolutionRunManifest:
-    """The reproducible inputs and lifecycle state of an offline run."""
+    """记录通用进化目标、可复现输入和运行生命周期。"""
 
     contract_type: str
     schema_version: str
@@ -55,11 +50,7 @@ class EvolutionRunManifest:
     run_id: str
     status: str
 
-    skill_id: str
-    skill_name: str
-    baseline_revision: str
-    baseline_governance_revision: str
-    baseline_body_sha256: str
+    target: EvolutionTargetRef
 
     dataset_id: str
     dataset_version: str
@@ -84,17 +75,12 @@ class EvolutionRunManifest:
         )
         ensure_non_empty_string(self.run_id, _CONTRACT_NAME, "run_id")
         status = ensure_enum_value(self.status, RunStatus, _CONTRACT_NAME, "status")
-        ensure_non_empty_string(self.skill_id, _CONTRACT_NAME, "skill_id")
-        ensure_non_empty_string(self.skill_name, _CONTRACT_NAME, "skill_name")
-        ensure_sha256(self.baseline_revision, _CONTRACT_NAME, "baseline_revision")
-        ensure_governance_revision(
-            self.baseline_governance_revision,
-            _CONTRACT_NAME,
-            "baseline_governance_revision",
-        )
-        ensure_sha256(
-            self.baseline_body_sha256, _CONTRACT_NAME, "baseline_body_sha256"
-        )
+        if not isinstance(self.target, EvolutionTargetRef):
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.target: expected EvolutionTargetRef; actual "
+                f"{type(self.target).__name__} {self.target!r}"
+            )
+        self.target.to_dict()
         ensure_non_empty_string(self.dataset_id, _CONTRACT_NAME, "dataset_id")
         ensure_non_empty_string(self.dataset_version, _CONTRACT_NAME, "dataset_version")
         ensure_int(self.random_seed, _CONTRACT_NAME, "random_seed")
@@ -126,7 +112,7 @@ class EvolutionRunManifest:
             )
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this manifest to JSON-compatible basic values."""
+        """将运行清单转换为全新的 JSON 兼容普通对象。"""
 
         self._validate()
         return {
@@ -134,11 +120,7 @@ class EvolutionRunManifest:
             "schema_version": self.schema_version,
             "run_id": self.run_id,
             "status": self.status,
-            "skill_id": self.skill_id,
-            "skill_name": self.skill_name,
-            "baseline_revision": self.baseline_revision,
-            "baseline_governance_revision": self.baseline_governance_revision,
-            "baseline_body_sha256": self.baseline_body_sha256,
+            "target": self.target.to_dict(),
             "dataset_id": self.dataset_id,
             "dataset_version": self.dataset_version,
             "random_seed": self.random_seed,
@@ -151,7 +133,7 @@ class EvolutionRunManifest:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "EvolutionRunManifest":
-        """Strictly restore a run manifest from a decoded JSON object."""
+        """从 JSON 对象严格恢复通用运行清单。"""
 
         object_data = ensure_json_object(data, _CONTRACT_NAME)
         require_fields(object_data, _CONTRACT_NAME, _FIELDS)
@@ -162,26 +144,18 @@ class EvolutionRunManifest:
             object_data["schema_version"],
             ContractType.EVOLUTION_RUN_MANIFEST,
         )
+        raw_target = object_data["target"]
+        if not isinstance(raw_target, dict):
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.target: expected a JSON object; actual "
+                f"{type(raw_target).__name__} {raw_target!r}"
+            )
         return cls(
             contract_type=ensure_string(object_data["contract_type"], _CONTRACT_NAME, "contract_type"),
             schema_version=ensure_string(object_data["schema_version"], _CONTRACT_NAME, "schema_version"),
             run_id=ensure_non_empty_string(object_data["run_id"], _CONTRACT_NAME, "run_id"),
             status=ensure_enum_value(object_data["status"], RunStatus, _CONTRACT_NAME, "status"),
-            skill_id=ensure_non_empty_string(object_data["skill_id"], _CONTRACT_NAME, "skill_id"),
-            skill_name=ensure_non_empty_string(object_data["skill_name"], _CONTRACT_NAME, "skill_name"),
-            baseline_revision=ensure_sha256(
-                object_data["baseline_revision"], _CONTRACT_NAME, "baseline_revision"
-            ),
-            baseline_governance_revision=ensure_governance_revision(
-                object_data["baseline_governance_revision"],
-                _CONTRACT_NAME,
-                "baseline_governance_revision",
-            ),
-            baseline_body_sha256=ensure_sha256(
-                object_data["baseline_body_sha256"],
-                _CONTRACT_NAME,
-                "baseline_body_sha256",
-            ),
+            target=EvolutionTargetRef.from_dict(raw_target),
             dataset_id=ensure_non_empty_string(object_data["dataset_id"], _CONTRACT_NAME, "dataset_id"),
             dataset_version=ensure_non_empty_string(
                 object_data["dataset_version"], _CONTRACT_NAME, "dataset_version"

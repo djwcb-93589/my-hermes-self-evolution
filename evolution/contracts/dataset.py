@@ -1,4 +1,4 @@
-"""Evaluation dataset example contracts."""
+"""评估数据集用例合同。"""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ _FIELDS = (
 
 @dataclass(frozen=True, slots=True)
 class EvalExample:
-    """One explicit evaluation case and its expected behavior."""
+    """一个明确的评估用例及其预期行为。"""
 
     contract_type: str
     schema_version: str
@@ -77,7 +77,7 @@ class EvalExample:
         ensure_string_tuple(self.tags, _CONTRACT_NAME, "tags")
 
     def to_dict(self) -> dict[str, object]:
-        """Convert this example to JSON-compatible basic values."""
+        """将用例转换为 JSON 兼容的基础值。"""
 
         self._validate()
         return {
@@ -97,7 +97,7 @@ class EvalExample:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "EvalExample":
-        """Strictly restore an example from a decoded JSON object."""
+        """从解码后的 JSON 对象严格恢复用例。"""
 
         object_data = ensure_json_object(data, _CONTRACT_NAME)
         require_fields(object_data, _CONTRACT_NAME, _FIELDS)

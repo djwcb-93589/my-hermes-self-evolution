@@ -1,4 +1,4 @@
-"""Subprocess tests for the contract validation CLI (evolution/cli.py)."""
+"""合同校验 CLI（evolution/cli.py）的子进程测试。"""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _assert_invalid(result: subprocess.CompletedProcess, *keywords: str) -> None
 
 
 # --------------------------------------------------------------------------- #
-# Valid examples.
+# 有效示例。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("name", EXAMPLE_FILES)
@@ -70,7 +70,7 @@ def test_cli_valid_example(name):
 
 
 # --------------------------------------------------------------------------- #
-# Invalid examples.
+# 无效示例。
 # --------------------------------------------------------------------------- #
 
 def test_cli_corrupted_json(tmp_path):
@@ -89,7 +89,7 @@ def test_cli_unsupported_schema_version(tmp_path):
 
 def test_cli_hash_mismatch(tmp_path):
     data = make_skill_snapshot().to_dict()
-    data["revision"] = OTHER_SHA256  # valid format, wrong content
+    data["revision"] = OTHER_SHA256  # 格式合法但内容错误。
     path = _write(tmp_path, "snap.json", json.dumps(data))
     result = _run_cli(path)
     _assert_invalid(result, "revision")
@@ -111,7 +111,7 @@ def test_cli_missing_file(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# Installed console-script entry point.
+# 已安装的 console script 入口。
 # --------------------------------------------------------------------------- #
 
 def test_installed_console_script_entry_point():

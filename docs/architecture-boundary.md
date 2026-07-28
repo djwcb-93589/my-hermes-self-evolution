@@ -1,14 +1,20 @@
 # Architecture Boundary
 
-This repository is an independent offline companion to the MyHermes application repository. Its job is to hold explicit, versioned data and interfaces for future self-evolution work. It is not a second production runtime.
+This repository is an independent offline companion to the MyHermes application repository. Its public run and trace layer is target-neutral, while target-specific contracts retain the real meaning of each target.
+
+## Two layers
+
+The common layer contains `EvolutionTargetRef`, `EvalExample`, `EvolutionRunManifest`, `TraceEvent`, `EvaluationTrace`, the generic Protocols, the JSON codec, and the validation CLI.
+
+The target-specific layer currently contains `SkillSnapshot`, `SkillCandidate`, Skill governance fields, and the Skill `CandidateApplyResult`. A future target should add its own Snapshot and Candidate contracts rather than turning a common contract into a bag of optional fields.
 
 ## The self-evolution repository may
 
 - receive versioned contracts;
 - save evaluation datasets and execution traces;
-- represent or generate candidate Skill versions in later phases;
+- represent or generate candidate target versions in later phases;
 - produce offline reports;
-- provide stable structures to a future optimizer.
+- provide stable structures to future optimizers.
 
 These operations work on contract data. They do not imply permission to access production state or apply a candidate.
 
@@ -16,39 +22,35 @@ These operations work on contract data. They do not imply permission to access p
 
 - read production SQLite directly;
 - import or reimplement the MyHermes database layer;
-- write a real production Skill;
+- write a real production target;
 - start evolution during a normal user conversation;
 - read real `MEMORY`, `USER`, or `SOUL` data;
 - bypass MyHermes revision or governance checks;
 - automatically apply a candidate version.
 
-The P0.5 code has no import of `hermes.*`, no database client, no model SDK, and no implementation of an AgentLoop runner or candidate applier. The CLI only reads and validates the JSON path supplied by its caller.
+The P0-C code has no import of `hermes.*`, no database client, no model SDK, and no implementation of a real Snapshot adapter, AgentLoop runner, or Candidate applier. The CLI only reads and validates the JSON path supplied by its caller.
 
-## Snapshot governance fields
+## Target-specific state does not belong in EvolutionTargetRef
 
-`SkillSnapshot` carries `skill_id`, `source`, `managed_by`, `pinned`, `can_curate`, `revision`, and `governance_revision` so offline evaluation and audit records can describe the captured state. These fields are evidence about the snapshot, not permanent authorization.
+`EvolutionTargetRef` stores only the common identity and version information: target type, target ID, display name, complete-object revision, and content-unit hash.
 
-When a candidate is actually applied, the MyHermes integration must re-read current governance state and re-check both revisions. `can_curate=true` in a snapshot does not grant permanent permission. Both the Skill revision and governance revision can become stale while an evolution run is in progress. A candidate cannot use its snapshot to modify a real Skill.
+- Skill `pinned`, `can_curate`, and `governance_revision` stay in `SkillSnapshot` and `SkillCandidate`.
+- Tool-description schema limits belong in a future `ToolDescriptionSnapshot` / Candidate.
+- Prompt-section ordering and total-token information belong in a future prompt-section Snapshot / Candidate.
+- Code function signatures, commands, and Git information belong in a future tool-implementation Snapshot / Candidate.
+
+When a candidate is actually applied, each target's own adapter must re-read current state. A target reference is evidence, not authorization. Skill governance and revisions can become stale while a run is in progress.
 
 ## MyHermes owns later integration work
 
-The production repository and its controlled integration layer will later be responsible for:
+The production repository and its controlled integration layer will later be responsible for generating trustworthy snapshots, running real evaluations, collecting and redacting traces, checking current target state, applying approved candidates, and performing source writes and audit atomically.
 
-- generating trustworthy `SkillSnapshot` values;
-- running evaluations with the real AgentLoop;
-- collecting and redacting traces;
-- checking the current revision and governance state before any application;
-- applying an approved candidate through a controlled Skill-management interface;
-- performing source writes, approval, and audit atomically.
-
-The companion repository can consume those versioned artifacts, compare offline results, and prepare candidate data. It cannot turn a candidate into a production change by itself.
+The companion repository cannot turn a target reference or candidate into a production change by itself.
 
 ## Background Review relationship
 
 ```text
 Background Review provides real failure evidence.
 Self-Evolution performs offline testing, comparison, and candidate generation.
-Background Review does not directly trigger or overwrite a Skill.
+Background Review does not directly trigger or overwrite a target.
 ```
-
-This separation prevents a review observation from becoming an unreviewed production mutation.

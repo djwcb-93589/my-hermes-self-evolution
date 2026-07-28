@@ -1,4 +1,4 @@
-"""Tests for the shared enums, validators, and JSON freezing in contracts/common.py."""
+"""contracts/common.py 中共享枚举、校验器和 JSON 冻结功能的测试。"""
 
 from __future__ import annotations
 
@@ -28,12 +28,12 @@ from evolution.errors import (
     UnsupportedSchemaVersionError,
 )
 
-# A known-valid lowercase SHA-256 used purely as a stand-in hash value.
+# 已知合法的小写 SHA-256，仅作为占位哈希值使用。
 VALID_HASH = sha256_text("common-test-salt")
 
 
 # --------------------------------------------------------------------------- #
-# Schema version.
+# Schema 版本。
 # --------------------------------------------------------------------------- #
 
 def test_schema_version_constant_is_1_0():
@@ -57,7 +57,7 @@ def test_schema_version_rejects_non_string(value):
 
 
 # --------------------------------------------------------------------------- #
-# SHA-256.
+# SHA-256。
 # --------------------------------------------------------------------------- #
 
 def test_sha256_accepts_valid_lowercase_hex():
@@ -86,7 +86,7 @@ def test_sha256_rejects_non_string(value):
 
 
 # --------------------------------------------------------------------------- #
-# Governance revision.
+# 治理 revision。
 # --------------------------------------------------------------------------- #
 
 def test_governance_revision_accepts_legacy():
@@ -109,7 +109,7 @@ def test_governance_revision_rejects_non_string():
 
 
 # --------------------------------------------------------------------------- #
-# bool / int.
+# bool / int。
 # --------------------------------------------------------------------------- #
 
 def test_ensure_int_accepts_non_negative():
@@ -141,7 +141,7 @@ def test_ensure_bool_rejects_non_bool(bad):
 
 
 # --------------------------------------------------------------------------- #
-# Timezone-aware datetime.
+# 带时区的时间。
 # --------------------------------------------------------------------------- #
 
 def test_timezone_datetime_accepts_explicit_offset():
@@ -152,8 +152,8 @@ def test_timezone_datetime_accepts_explicit_offset():
 
 
 def test_timezone_datetime_accepts_z_designator():
-    # datetime.fromisoformat accepts the 'Z' UTC designator on Python 3.11+;
-    # the project requires Python 3.13 or newer, so this is accepted.
+    # Python 3.11+ 的 datetime.fromisoformat 接受 'Z' UTC 标记；
+    # 项目要求 Python 3.13 或更高版本，因此这里应当接受。
     text = "2026-01-15T10:00:00Z"
     assert ensure_timezone_datetime(text, "contract", "field") == text
     assert parse_timezone_datetime(text, "contract", "field").utcoffset() is not None
@@ -162,9 +162,9 @@ def test_timezone_datetime_accepts_z_designator():
 @pytest.mark.parametrize(
     "bad",
     [
-        "2026-01-15T10:00:00",  # missing timezone
-        "2026-01-15",  # date only, no timezone
-        "2026-13-40T99:99:99+08:00",  # invalid date/time fields
+        "2026-01-15T10:00:00",  # 缺少时区
+        "2026-01-15",  # 只有日期，没有时区
+        "2026-13-40T99:99:99+08:00",  # 日期或时间字段无效
         "not-a-date",
     ],
 )
@@ -180,7 +180,7 @@ def test_timezone_datetime_rejects_non_string(bad):
 
 
 # --------------------------------------------------------------------------- #
-# String tuple.
+# 字符串 tuple。
 # --------------------------------------------------------------------------- #
 
 def test_string_tuple_accepts_unique_non_empty_strings():
@@ -208,7 +208,7 @@ def test_string_tuple_rejects_non_string_member():
 
 
 # --------------------------------------------------------------------------- #
-# JSON freeze / thaw.
+# JSON 冻结 / 解冻。
 # --------------------------------------------------------------------------- #
 
 def test_freeze_scalar_passes_through():
@@ -276,7 +276,7 @@ def test_thaw_mutation_does_not_affect_frozen_data():
         Path("x"),
         object(),
         Exception("boom"),
-        {1: 2},  # non-string object key
+        {1: 2},  # 非字符串对象键
         float("nan"),
         float("inf"),
         float("-inf"),
@@ -300,7 +300,7 @@ def test_freeze_json_object_returns_read_only_mapping():
 
 
 def test_ensure_json_value_validates_without_retaining():
-    # A valid nested structure passes; the helper validates and returns None.
+    # 合法的嵌套结构可以通过；辅助函数完成校验并返回 None。
     assert ensure_json_value({"a": [1, {"b": 2}]}, "c", "f") is None
     with pytest.raises(InvalidContractFieldError):
         ensure_json_value({"a": b"bytes"}, "c", "f")

@@ -1,4 +1,4 @@
-"""Tests for the EvalExample contract (evolution/contracts/dataset.py)."""
+"""EvalExample 合同（evolution/contracts/dataset.py）的测试。"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ NON_EMPTY_FIELDS = ["example_id", "task_input", "expected_behavior", "category"]
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_example_constructs():
@@ -53,7 +53,7 @@ def test_from_dict_restores_lists_as_tuples():
 
 
 # --------------------------------------------------------------------------- #
-# Non-empty string fields.
+# 非空字符串字段。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", NON_EMPTY_FIELDS)
@@ -64,7 +64,7 @@ def test_non_empty_field_rejects_blank(field, blank):
 
 
 # --------------------------------------------------------------------------- #
-# source / difficulty enums.
+# source / difficulty 枚举。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("value", [member.value for member in DatasetSource])
@@ -85,7 +85,7 @@ def test_enum_field_rejects_invalid(field, bad):
 
 
 # --------------------------------------------------------------------------- #
-# required_toolsets / tags tuple rules.
+# required_toolsets / tags 的 tuple 规则。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", ["required_toolsets", "tags"])
@@ -121,7 +121,7 @@ def test_from_dict_rejects_tags_as_tuple():
 
 
 # --------------------------------------------------------------------------- #
-# fixture_id.
+# fixture_id。
 # --------------------------------------------------------------------------- #
 
 def test_fixture_id_can_be_none():
@@ -139,7 +139,7 @@ def test_fixture_id_non_empty_string_accepted():
 
 
 # --------------------------------------------------------------------------- #
-# critical.
+# critical。
 # --------------------------------------------------------------------------- #
 
 def test_critical_accepts_bool():
@@ -154,7 +154,7 @@ def test_critical_rejects_non_bool(bad):
 
 
 # --------------------------------------------------------------------------- #
-# Strict fields (from_dict).
+# 严格字段（from_dict）。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("field", list(_FIELDS))

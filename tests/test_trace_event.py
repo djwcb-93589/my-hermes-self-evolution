@@ -1,4 +1,4 @@
-"""Tests for the TraceEvent contract (evolution/contracts/trace.py)."""
+"""TraceEvent 合同（evolution/contracts/trace.py）的测试。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ ALL_EVENT_TYPES = [member.value for member in TraceEventType]
 
 
 # --------------------------------------------------------------------------- #
-# Construction and round-trip.
+# 构造和往返转换。
 # --------------------------------------------------------------------------- #
 
 def test_valid_event_constructs():
@@ -35,7 +35,7 @@ def test_round_trip_to_dict_from_dict():
 
 
 # --------------------------------------------------------------------------- #
-# sequence.
+# sequence。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("value", [0, 1, 5, 42])
@@ -56,7 +56,7 @@ def test_sequence_rejects_negative():
 
 
 # --------------------------------------------------------------------------- #
-# event_type.
+# event_type。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("value", ALL_EVENT_TYPES)
@@ -71,7 +71,7 @@ def test_event_type_rejects_invalid(bad):
 
 
 # --------------------------------------------------------------------------- #
-# timestamp.
+# timestamp。
 # --------------------------------------------------------------------------- #
 
 def test_timestamp_accepts_timezone_aware():
@@ -82,8 +82,8 @@ def test_timestamp_accepts_timezone_aware():
 @pytest.mark.parametrize(
     "bad",
     [
-        "2026-01-15T10:00:01",  # no timezone
-        "2026-01-15",  # date only
+        "2026-01-15T10:00:01",  # 没有时区
+        "2026-01-15",  # 只有日期
         "not-a-date",
         123,
         None,
@@ -95,7 +95,7 @@ def test_timestamp_rejects_invalid(bad):
 
 
 # --------------------------------------------------------------------------- #
-# payload must be a JSON object.
+# payload 必须是 JSON 对象。
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("bad", [[1, 2], "string", 123, True, None])
@@ -119,7 +119,7 @@ def test_payload_rejects_non_string_key():
 
 
 # --------------------------------------------------------------------------- #
-# Deep immutability.
+# 深层不可变性。
 # --------------------------------------------------------------------------- #
 
 def test_payload_input_mutation_does_not_affect_event():

@@ -9,7 +9,7 @@
   "required_toolsets": [
     "file"
   ],
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "source": "golden",
   "tags": [
     "deterministic",
