@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TypeVar
 
 from evolution.contracts import EvalDataset, EvaluationScore, EvaluationTrace
 from evolution.contracts.common import DatasetSplit, ensure_enum_value
@@ -14,7 +15,7 @@ from evolution.protocols import EvaluationRunner
 from evolution.core.fitness import FitnessEvaluator
 
 
-VariantT = EvaluationVariant
+VariantT = TypeVar("VariantT", bound=EvaluationVariant)
 
 
 def evaluate_variant_split(

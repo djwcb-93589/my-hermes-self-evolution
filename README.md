@@ -36,7 +36,8 @@ The heuristic evaluator is a transparent proxy. It does not judge semantic corre
 - Generic `EvaluationVariant`, `CandidateIdentity`, and `VariantFactory` boundaries.
 - Generic train/val evaluation, deterministic feedback ordering, candidate selection, stop-after-no-improvement, and holdout evaluation.
 - Generic `EvolutionPolicy`, `EvolutionPipeline`, `EvolutionReport`, and optimization contracts.
-- Hash-addressed, non-overwriting `FileSystemEvolutionArtifactStore`.
+- Hash-addressed, non-overwriting, atomically published `FileSystemEvolutionArtifactStore`.
+- P2.1 verifies Variant hashes and baseline/Candidate/ConstraintReport/EvolutionReport relationships before evaluation or storage.
 - Skill-only `SkillEvaluationVariant`, `SkillVariantFactory`, Skill text assembly, and `SkillMutationEngine` Protocol.
 - A deterministic `no_valid_candidate` P2 report example; no concrete mutation engine is included.
 

@@ -10,7 +10,6 @@ from evolution.contracts.common import (
     Difficulty,
     EvolutionIterationStatus,
     EvolutionRecommendation,
-    FrozenJSONValue,
     ensure_bool,
     ensure_contract_header_values,
     ensure_enum_value,
@@ -225,6 +224,10 @@ class SplitEvaluation:
                 raise InvalidContractFieldError(
                     f"{name}.cases: expected unique {field} values; actual duplicates exist"
                 )
+        for field in ("mean_score", "min_score", "max_score"):
+            ensure_score(getattr(self, field), name, field)
+        for field in ("completed_count", "failed_count", "cancelled_count"):
+            ensure_int(getattr(self, field), name, field, minimum=0)
         scores = [case.overall_score for case in self.cases]
         expected_values = {
             "mean_score": round(sum(scores) / len(scores), 6),
@@ -240,6 +243,13 @@ class SplitEvaluation:
                     f"{name}.{field}: expected value calculated from cases; "
                     f"expected {expected!r}; actual {getattr(self, field)!r}"
                 )
+        if (
+            self.completed_count + self.failed_count + self.cancelled_count
+            != len(self.cases)
+        ):
+            raise InvalidContractFieldError(
+                f"{name}: status counts must equal the number of cases"
+            )
         if not self.min_score <= self.mean_score <= self.max_score:
             raise InvalidContractFieldError(
                 f"{name}: expected min_score <= mean_score <= max_score"
@@ -455,6 +465,16 @@ class EvolutionReport:
                 raise InvalidContractFieldError(f"{name}.iterations[{index - 1}]: expected EvolutionIteration")
             if iteration.iteration != index:
                 raise InvalidContractFieldError(f"{name}.iterations[{index - 1}].iteration: expected {index}")
+            if (
+                iteration.candidate_target.target_type != self.baseline_target.target_type
+                or iteration.candidate_target.target_id != self.baseline_target.target_id
+            ):
+                raise InvalidContractFieldError(
+                    f"{name}.iterations[{index - 1}].candidate_target: expected the "
+                    "baseline target identity; actual "
+                    f"{iteration.candidate_target.target_type!r}/"
+                    f"{iteration.candidate_target.target_id!r}"
+                )
         candidate_ids = [iteration.candidate_id for iteration in self.iterations]
         if len(set(candidate_ids)) != len(candidate_ids):
             raise InvalidContractFieldError(f"{name}.iterations: candidate IDs must be unique")
@@ -482,13 +502,42 @@ class EvolutionReport:
             value = getattr(self, field)
             if value is not None and value.split != expected_split:
                 raise InvalidContractFieldError(f"{name}.{field}.split: expected {expected_split!r}")
+        for field in ("baseline_val", "best_val"):
+            value = getattr(self, field)
+            if value is not None:
+                ensure_score(value.mean_score, name, f"{field}.mean_score")
+                ensure_score(value.min_score, name, f"{field}.min_score")
+                ensure_score(value.max_score, name, f"{field}.max_score")
+        for field in ("baseline_holdout", "best_holdout"):
+            value = getattr(self, field)
+            if value is not None:
+                ensure_score(value.mean_score, name, f"{field}.mean_score")
+                ensure_score(value.min_score, name, f"{field}.min_score")
+                ensure_score(value.max_score, name, f"{field}.max_score")
         if self.best_candidate_target is not None and not isinstance(self.best_candidate_target, EvolutionTargetRef):
             raise InvalidContractFieldError(f"{name}.best_candidate_target: expected EvolutionTargetRef or None")
         if self.best_candidate_target is not None:
             self.best_candidate_target.to_dict()
+            if (
+                self.best_candidate_target.target_type != self.baseline_target.target_type
+                or self.best_candidate_target.target_id != self.baseline_target.target_id
+            ):
+                raise InvalidContractFieldError(
+                    f"{name}.best_candidate_target: expected the baseline target identity; "
+                    f"actual {self.best_candidate_target.target_type!r}/"
+                    f"{self.best_candidate_target.target_id!r}"
+                )
         ensure_optional_non_empty_string(self.best_candidate_id, name, "best_candidate_id")
         ensure_optional_non_empty_string(self.best_constraint_report_id, name, "best_constraint_report_id")
         ensure_optional_non_empty_string(self.recommended_candidate_id, name, "recommended_candidate_id")
+        if (
+            self.recommended_candidate_id is not None
+            and self.recommended_candidate_id not in candidate_ids
+        ):
+            raise InvalidContractFieldError(
+                f"{name}.recommended_candidate_id: expected an ID from iterations; "
+                f"actual {self.recommended_candidate_id!r}"
+            )
         recommendation = ensure_enum_value(self.recommendation, EvolutionRecommendation, name, "recommendation")
         for field in ("val_improvement", "holdout_improvement"):
             value = getattr(self, field)
@@ -498,15 +547,42 @@ class EvolutionReport:
         ensure_timezone_datetime(self.completed_at, name, "completed_at")
         if parse_timezone_datetime(self.completed_at, name, "completed_at") < parse_timezone_datetime(self.created_at, name, "created_at"):
             raise InvalidContractFieldError(f"{name}.completed_at: expected not earlier than created_at")
+        if self.baseline_val is not None and self.best_val is not None and self.val_improvement is not None:
+            expected_val_improvement = round(
+                self.best_val.mean_score - self.baseline_val.mean_score,
+                6,
+            )
+            if self.val_improvement != expected_val_improvement:
+                raise InvalidContractFieldError(
+                    f"{name}.val_improvement: expected {expected_val_improvement!r}; "
+                    f"actual {self.val_improvement!r}"
+                )
+        if (
+            self.baseline_holdout is not None
+            and self.best_holdout is not None
+            and self.holdout_improvement is not None
+        ):
+            expected_holdout_improvement = round(
+                self.best_holdout.mean_score - self.baseline_holdout.mean_score,
+                6,
+            )
+            if self.holdout_improvement != expected_holdout_improvement:
+                raise InvalidContractFieldError(
+                    f"{name}.holdout_improvement: expected {expected_holdout_improvement!r}; "
+                    f"actual {self.holdout_improvement!r}"
+                )
         if recommendation == EvolutionRecommendation.BASELINE_INVALID.value:
             if any(value is not None for value in (self.baseline_train, self.baseline_val, self.baseline_holdout)):
                 raise InvalidContractFieldError(f"{name}: baseline_invalid requires empty baseline evaluations")
-            if self.iterations or any(
+            if self.iterations != () or self.iterations_completed != 0 or any(
                 value is not None
                 for value in (
                     self.best_candidate_id,
                     self.best_candidate_target,
                     self.best_constraint_report_id,
+                    self.best_train,
+                    self.best_val,
+                    self.best_holdout,
                     self.recommended_candidate_id,
                 )
             ):
@@ -531,8 +607,16 @@ class EvolutionReport:
                 )
             ):
                 raise InvalidContractFieldError(f"{name}: no_valid_candidate cannot select a candidate")
-            if any(iteration.status != EvolutionIterationStatus.CONSTRAINT_REJECTED.value for iteration in self.iterations):
-                raise InvalidContractFieldError(f"{name}: no_valid_candidate requires rejected iterations")
+            if any(
+                iteration.status != EvolutionIterationStatus.CONSTRAINT_REJECTED.value
+                or iteration.promoted
+                or iteration.train_evaluation is not None
+                or iteration.val_evaluation is not None
+                for iteration in self.iterations
+            ):
+                raise InvalidContractFieldError(
+                    f"{name}: no_valid_candidate requires only rejected iterations"
+                )
         else:
             if any(value is None for value in (self.baseline_train, self.baseline_val, self.baseline_holdout)):
                 raise InvalidContractFieldError(f"{name}: candidate recommendation requires all baseline evaluations")
@@ -540,6 +624,29 @@ class EvolutionReport:
                 raise InvalidContractFieldError(f"{name}: selected recommendation requires a complete best candidate")
             if self.val_improvement is None or self.holdout_improvement is None:
                 raise InvalidContractFieldError(f"{name}: selected recommendation requires improvements")
+            best_iterations = [
+                iteration
+                for iteration in self.iterations
+                if iteration.candidate_id == self.best_candidate_id
+            ]
+            if len(best_iterations) != 1:
+                raise InvalidContractFieldError(
+                    f"{name}: best_candidate_id must match exactly one iteration"
+                )
+            best_iteration = best_iterations[0]
+            if best_iteration.status == EvolutionIterationStatus.CONSTRAINT_REJECTED.value:
+                raise InvalidContractFieldError(
+                    f"{name}: best candidate iteration must have train/val evaluation"
+                )
+            if (
+                best_iteration.candidate_target != self.best_candidate_target
+                or best_iteration.constraint_report_id != self.best_constraint_report_id
+                or best_iteration.train_evaluation != self.best_train
+                or best_iteration.val_evaluation != self.best_val
+            ):
+                raise InvalidContractFieldError(
+                    f"{name}: best candidate fields must match its iteration"
+                )
             if recommendation == EvolutionRecommendation.IMPROVED.value:
                 if self.recommended_candidate_id != self.best_candidate_id or self.val_improvement <= 0 or self.holdout_improvement <= 0:
                     raise InvalidContractFieldError(f"{name}: improved requires recommended best candidate and positive improvements")

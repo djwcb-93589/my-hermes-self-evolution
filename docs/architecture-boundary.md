@@ -28,7 +28,9 @@ P1 does not change production targets, the AgentLoop, databases, model integrati
 
 The P2 Pipeline is target-neutral. It sees only `EvaluationVariant`, `CandidateIdentity`, `VariantFactory`, `EvaluationRunner`, `ConstraintValidator`, `MutationEngine`, datasets, traces, scores, and reports. It does not inspect Skill body, frontmatter, governance, or revision fields. `SkillVariantFactory` and `SkillConstraintValidator` own those semantics.
 
-The Pipeline is an offline coordinator. It does not create a model client, start an AgentLoop, implement a mutation engine, apply a candidate, deploy a Skill, or read a database. `recommendation=improved` is an offline recommendation and never production authorization.
+P2.1 adds relationship checks at the boundary: Variant identity must match the returned Candidate, ConstraintReport identity must match the current run and target, and the report's best Candidate must match its recorded iteration. Skill Variant hashes are checked against their actual body and assembled text.
+
+The Pipeline is an offline coordinator. It does not create a model client, start an AgentLoop, implement a mutation engine, apply a candidate, deploy a Skill, or read a database. The Artifact Store uses hash-separated paths and non-overwriting atomic publication; it does not implement file locks, resume, checkpointing, or remote storage. `recommendation=improved` is an offline recommendation and never production authorization.
 
 ## The self-evolution repository may not
 

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import json
 import os
 from pathlib import Path
+import tempfile
 from typing import Protocol
 
 from evolution.contracts import (
@@ -103,56 +103,107 @@ class FileSystemEvolutionArtifactStore:
             return Path("\\\\?\\UNC\\" + absolute[2:])
         return Path("\\\\?\\" + absolute)
 
-    def _write_once(self, path: Path, content: bytes) -> None:
-        io_path = self._io_path(path)
-        io_path.parent.mkdir(parents=True, exist_ok=True)
-        if io_path.exists():
-            try:
-                existing = io_path.read_bytes()
-            except OSError as exc:
-                raise ContractWriteError(f"{str(path)!r}: unable to read existing artifact: {exc}") from exc
-            if existing == content:
-                return
+    @staticmethod
+    def _read_existing_or_conflict(
+        path: Path,
+        io_path: Path,
+        content: bytes,
+    ) -> None:
+        """比较已存在制品并将相同内容视为幂等成功。"""
+
+        try:
+            existing = io_path.read_bytes()
+        except OSError as exc:
+            raise ContractWriteError(
+                f"{str(path)!r}: unable to read existing artifact: {exc}"
+            ) from exc
+        if existing != content:
             raise ArtifactConflictError(
                 f"{str(path)!r}: artifact exists with different content"
             )
+
+    def _atomic_write_once(self, path: Path, content: bytes) -> None:
+        """使用同目录临时文件和 hard-link 原子发布且不覆盖最终制品。"""
+
+        io_path = self._io_path(path)
+        io_path.parent.mkdir(parents=True, exist_ok=True)
+        if io_path.exists():
+            self._read_existing_or_conflict(path, io_path, content)
+            return
+        temporary_path: Path | None = None
+        primary_error: Exception | None = None
         try:
-            with io_path.open("xb") as handle:
-                handle.write(content)
-        except FileExistsError:
             try:
-                existing = io_path.read_bytes()
-            except OSError as exc:
-                raise ContractWriteError(f"{str(path)!r}: unable to read raced artifact: {exc}") from exc
-            if existing != content:
-                raise ArtifactConflictError(
-                    f"{str(path)!r}: artifact exists with different content"
+                file_descriptor, temporary_name = tempfile.mkstemp(
+                    prefix=".artifact-",
+                    suffix=".tmp",
+                    dir=str(io_path.parent),
                 )
-        except OSError as exc:
-            raise ContractWriteError(f"{str(path)!r}: unable to write artifact: {exc}") from exc
+            except OSError as exc:
+                raise ContractWriteError(
+                    f"{str(path)!r}: unable to create a temporary artifact: {exc}"
+                ) from exc
+            temporary_path = Path(temporary_name)
+            try:
+                with os.fdopen(file_descriptor, "wb") as handle:
+                    handle.write(content)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+            except (OSError, ValueError) as exc:
+                raise ContractWriteError(
+                    f"{str(path)!r}: unable to fully write temporary artifact: {exc}"
+                ) from exc
+            try:
+                os.link(self._io_path(temporary_path), io_path)
+            except FileExistsError:
+                self._read_existing_or_conflict(path, io_path, content)
+            except OSError as exc:
+                raise ContractWriteError(
+                    f"{str(path)!r}: unable to atomically publish artifact: {exc}"
+                ) from exc
+        except Exception as exc:
+            primary_error = exc
+            raise
+        finally:
+            if temporary_path is not None:
+                try:
+                    self._io_path(temporary_path).unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError as cleanup_exc:
+                    if primary_error is None:
+                        raise ContractWriteError(
+                            f"{str(path)!r}: unable to remove temporary artifact: {cleanup_exc}"
+                        ) from cleanup_exc
+                    primary_error.add_note(
+                        f"unable to remove temporary artifact: {cleanup_exc}"
+                    )
 
     def save_manifest(self, manifest: EvolutionRunManifest) -> None:
         """按 Manifest status 保存 running/completed/failed 等状态文件。"""
 
         content = _serialized_contract(manifest)
         path = self._run_root(manifest.run_id) / "manifests" / f"{manifest.status}.json"
-        self._write_once(path, content)
+        self._atomic_write_once(path, content)
 
     def save_target_contract(self, run_id: str, variant_id: str, contract: object) -> None:
-        """使用目标合同自身的类型和身份生成哈希文件名。"""
+        """使用目标合同类型和 Candidate 身份生成分层哈希路径。"""
 
         contract_type = getattr(contract, "contract_type", None)
         if not isinstance(contract_type, str) or not contract_type.strip():
             raise ContractWriteError("contract.contract_type: expected a non-empty string")
-        identifier = getattr(contract, "candidate_id", None)
-        if identifier is None:
-            identifier = getattr(contract, "skill_id", None)
-        if not isinstance(identifier, str) or not identifier.strip():
-            raise ContractWriteError("contract: expected candidate_id or skill_id")
-        path = self._variant_root(run_id, variant_id) / "target-contracts" / (
-            f"{sha256_text(identifier)}.json"
+        candidate_id = getattr(contract, "candidate_id", None)
+        if not isinstance(candidate_id, str) or not candidate_id.strip():
+            raise ContractWriteError(
+                "contract.candidate_id: expected a non-blank candidate ID"
+            )
+        path = (
+            self._variant_root(run_id, variant_id)
+            / "target-contracts"
+            / sha256_text(contract_type)
+            / f"{sha256_text(candidate_id)}.json"
         )
-        self._write_once(path, _serialized_contract(contract))
+        self._atomic_write_once(path, _serialized_contract(contract))
 
     def save_constraint_report(
         self, run_id: str, variant_id: str, report: ConstraintReport
@@ -162,7 +213,7 @@ class FileSystemEvolutionArtifactStore:
         path = self._variant_root(run_id, variant_id) / "constraints" / (
             f"{sha256_text(report.report_id)}.json"
         )
-        self._write_once(path, _serialized_contract(report))
+        self._atomic_write_once(path, _serialized_contract(report))
 
     def save_trace(
         self, run_id: str, variant_id: str, split: str, trace: EvaluationTrace
@@ -170,10 +221,15 @@ class FileSystemEvolutionArtifactStore:
         """保存 split 下的 Trace。"""
 
         ensure_enum_value(split, DatasetSplit, "artifact_store", "split")
+        if trace.run_id != run_id:
+            raise ContractWriteError(
+                f"trace {trace.trace_id!r}: expected run_id {run_id!r}; "
+                f"actual {trace.run_id!r}"
+            )
         path = self._variant_root(run_id, variant_id) / "traces" / split / (
             f"{sha256_text(trace.trace_id)}.json"
         )
-        self._write_once(path, _serialized_contract(trace))
+        self._atomic_write_once(path, _serialized_contract(trace))
 
     def save_score(
         self, run_id: str, variant_id: str, split: str, score: EvaluationScore
@@ -181,13 +237,23 @@ class FileSystemEvolutionArtifactStore:
         """保存 split 下的 Score。"""
 
         ensure_enum_value(split, DatasetSplit, "artifact_store", "split")
+        if score.run_id != run_id:
+            raise ContractWriteError(
+                f"score {score.score_id!r}: expected run_id {run_id!r}; "
+                f"actual {score.run_id!r}"
+            )
+        if score.split != split:
+            raise ContractWriteError(
+                f"score {score.score_id!r}: expected split {split!r}; "
+                f"actual {score.split!r}"
+            )
         path = self._variant_root(run_id, variant_id) / "scores" / split / (
             f"{sha256_text(score.score_id)}.json"
         )
-        self._write_once(path, _serialized_contract(score))
+        self._atomic_write_once(path, _serialized_contract(score))
 
     def save_evolution_report(self, report: EvolutionReport) -> None:
         """保存运行根目录中的 EvolutionReport。"""
 
         path = self._run_root(report.run_id) / "report.json"
-        self._write_once(path, _serialized_contract(report))
+        self._atomic_write_once(path, _serialized_contract(report))

@@ -44,6 +44,18 @@ class SkillEvaluationVariant:
         ensure_sha256(self.body_sha256, name, "body_sha256")
         ensure_non_empty_string(self.raw_text, name, "raw_text")
         ensure_sha256(self.revision, name, "revision")
+        expected_body_sha256 = sha256_text(self.body)
+        if self.body_sha256 != expected_body_sha256:
+            raise MutationContractError(
+                f"{name}.body_sha256: expected SHA-256 of body {expected_body_sha256}; "
+                f"actual {self.body_sha256}"
+            )
+        expected_revision = sha256_text(self.raw_text)
+        if self.revision != expected_revision:
+            raise MutationContractError(
+                f"{name}.revision: expected SHA-256 of raw_text {expected_revision}; "
+                f"actual {self.revision}"
+            )
         if self.candidate_id is not None:
             ensure_non_empty_string(self.candidate_id, name, "candidate_id")
         if self.parent_candidate_id is not None:

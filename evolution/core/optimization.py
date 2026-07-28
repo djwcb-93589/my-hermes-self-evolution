@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-import math
 from typing import Generic, TypeVar
 
 from evolution.contracts import (
@@ -15,7 +14,6 @@ from evolution.contracts import (
     EvolutionRunManifest,
     EvolutionTargetRef,
     RunStatus,
-    SkillCandidate,
     SplitEvaluation,
 )
 from evolution.contracts.common import (
@@ -23,8 +21,6 @@ from evolution.contracts.common import (
     DatasetSplit,
     EvolutionIterationStatus,
     EvolutionRecommendation,
-    ensure_bool,
-    ensure_enum_value,
     ensure_finite_float,
     ensure_int,
     ensure_non_empty_string,
@@ -162,6 +158,169 @@ def _ensure_candidate_identity(
     return candidate_id, parent_id
 
 
+def _validate_baseline_variant_identity(variant: EvaluationVariant) -> None:
+    """校验 VariantFactory 返回的 baseline 是否具有通用身份。"""
+
+    kind = getattr(variant, "kind", None)
+    if kind != "baseline":
+        raise MutationContractError(
+            "VariantFactory returned invalid baseline: "
+            f"variant.kind expected 'baseline'; actual {kind!r}"
+        )
+    variant_id = getattr(variant, "variant_id", None)
+    if variant_id != "baseline":
+        raise MutationContractError(
+            "VariantFactory returned invalid baseline: "
+            f"variant.variant_id expected 'baseline'; actual {variant_id!r}"
+        )
+    candidate_id = getattr(variant, "candidate_id", None)
+    if candidate_id is not None:
+        raise MutationContractError(
+            "VariantFactory returned invalid baseline: "
+            f"variant.candidate_id expected None; actual {candidate_id!r}"
+        )
+    parent_candidate_id = getattr(variant, "parent_candidate_id", None)
+    if parent_candidate_id is not None:
+        raise MutationContractError(
+            "VariantFactory returned invalid baseline: "
+            "variant.parent_candidate_id expected None; "
+            f"actual {parent_candidate_id!r}"
+        )
+    _validate_variant_content_size(variant, context="baseline")
+    _validate_variant_target(variant, context="baseline")
+
+
+def _validate_candidate_variant_identity(
+    *,
+    variant: EvaluationVariant,
+    candidate_id: str,
+    parent_candidate_id: str | None,
+) -> None:
+    """校验 Candidate Variant 与通用 CandidateIdentity 的对应关系。"""
+
+    kind = getattr(variant, "kind", None)
+    if kind != "candidate":
+        raise MutationContractError(
+            f"candidate {candidate_id!r}: variant.kind expected 'candidate'; actual {kind!r}"
+        )
+    variant_id = getattr(variant, "variant_id", None)
+    if variant_id != candidate_id:
+        raise MutationContractError(
+            f"candidate {candidate_id!r}: variant.variant_id expected {candidate_id!r}; "
+            f"actual {variant_id!r}"
+        )
+    actual_candidate_id = getattr(variant, "candidate_id", None)
+    if actual_candidate_id != candidate_id:
+        raise MutationContractError(
+            f"candidate {candidate_id!r}: variant.candidate_id expected {candidate_id!r}; "
+            f"actual {actual_candidate_id!r}"
+        )
+    actual_parent_id = getattr(variant, "parent_candidate_id", None)
+    if actual_parent_id != parent_candidate_id:
+        raise MutationContractError(
+            f"candidate {candidate_id!r}: variant.parent_candidate_id expected "
+            f"{parent_candidate_id!r}; actual {actual_parent_id!r}"
+        )
+    _validate_variant_content_size(variant, context=f"candidate {candidate_id!r}")
+    _validate_variant_target(variant, context=f"candidate {candidate_id!r}")
+
+
+def _validate_variant_content_size(variant: EvaluationVariant, *, context: str) -> None:
+    """校验通用 Variant 的 UTF-8 内容长度字段类型。"""
+
+    content_size_bytes = getattr(variant, "content_size_bytes", None)
+    if (
+        isinstance(content_size_bytes, bool)
+        or not isinstance(content_size_bytes, int)
+        or content_size_bytes < 0
+    ):
+        raise MutationContractError(
+            f"{context} variant.content_size_bytes expected a non-negative integer; "
+            f"actual {content_size_bytes!r}"
+        )
+
+
+def _validate_variant_target(variant: EvaluationVariant, *, context: str) -> None:
+    """校验 Variant 能提供合法的通用目标引用。"""
+
+    try:
+        target = variant.to_target_ref()
+    except Exception as exc:
+        raise MutationContractError(
+            f"{context} variant.to_target_ref() returned an invalid target"
+        ) from exc
+    if not isinstance(target, EvolutionTargetRef):
+        raise MutationContractError(
+            f"{context} variant.to_target_ref() expected EvolutionTargetRef; "
+            f"actual {type(target).__name__}"
+        )
+    try:
+        target.to_dict()
+    except Exception as exc:
+        raise MutationContractError(
+            f"{context} variant.to_target_ref() returned an invalid target"
+        ) from exc
+
+
+def _validate_baseline_constraint_report(
+    *,
+    report: ConstraintReport,
+    expected_report_id: str,
+    baseline_target: EvolutionTargetRef,
+) -> None:
+    """校验 baseline 约束报告属于当前运行和正式目标。"""
+
+    if not isinstance(report, ConstraintReport):
+        raise EvolutionPipelineError(
+            "baseline constraint validator returned an invalid ConstraintReport"
+        )
+    if report.report_id != expected_report_id:
+        raise EvolutionPipelineError(
+            "baseline constraint report.report_id expected "
+            f"{expected_report_id!r}; actual {report.report_id!r}"
+        )
+    if report.target != baseline_target:
+        raise EvolutionPipelineError(
+            "baseline constraint report.target expected the baseline target; "
+            f"actual {report.target!r}"
+        )
+    if report.candidate_id is not None:
+        raise EvolutionPipelineError(
+            "baseline constraint report.candidate_id expected None; "
+            f"actual {report.candidate_id!r}"
+        )
+
+
+def _validate_candidate_constraint_report(
+    *,
+    report: ConstraintReport,
+    expected_report_id: str,
+    baseline_target: EvolutionTargetRef,
+    candidate_id: str,
+) -> None:
+    """校验 Candidate 约束报告属于当前目标和 Candidate。"""
+
+    if not isinstance(report, ConstraintReport):
+        raise EvolutionPipelineError(
+            f"candidate {candidate_id!r} constraint validator returned an invalid ConstraintReport"
+        )
+    if report.report_id != expected_report_id:
+        raise EvolutionPipelineError(
+            f"candidate {candidate_id!r} constraint report.report_id expected "
+            f"{expected_report_id!r}; actual {report.report_id!r}"
+        )
+    if report.target != baseline_target:
+        raise EvolutionPipelineError(
+            f"candidate {candidate_id!r} constraint report.target expected the baseline target; "
+            f"actual {report.target!r}"
+        )
+    if report.candidate_id != candidate_id:
+        raise EvolutionPipelineError(
+            f"candidate {candidate_id!r} constraint report.candidate_id expected "
+            f"{candidate_id!r}; actual {report.candidate_id!r}"
+        )
+
+
 class EvolutionPipeline(Generic[SnapshotT, CandidateT, VariantT]):
     """运行目标无关优化流程，并通过 VariantFactory 连接目标适配层。"""
 
@@ -203,6 +362,7 @@ class EvolutionPipeline(Generic[SnapshotT, CandidateT, VariantT]):
         try:
             baseline_variant = self.variant_factory.from_snapshot(snapshot)
             baseline_target = baseline_variant.to_target_ref()
+            _validate_baseline_variant_identity(baseline_variant)
             self._validate_dataset_target(dataset, baseline_target)
             created_at = self.clock()
             running_manifest = self._manifest(
@@ -318,6 +478,11 @@ class EvolutionPipeline(Generic[SnapshotT, CandidateT, VariantT]):
             report_id=baseline_constraint_id,
             created_at=self.clock(),
         )
+        _validate_baseline_constraint_report(
+            report=baseline_constraint,
+            expected_report_id=baseline_constraint_id,
+            baseline_target=baseline_target,
+        )
         if self.artifact_store is not None:
             self.artifact_store.save_constraint_report(run_id, baseline_variant.variant_id, baseline_constraint)
         if not baseline_constraint.passed:
@@ -387,17 +552,37 @@ class EvolutionPipeline(Generic[SnapshotT, CandidateT, VariantT]):
                     seen_ids=seen_candidate_ids,
                 )
                 candidate_variant = self.variant_factory.from_candidate(snapshot, candidate)
+                _validate_candidate_variant_identity(
+                    variant=candidate_variant,
+                    candidate_id=candidate_id,
+                    parent_candidate_id=parent_id,
+                )
             except Exception as exc:
                 if isinstance(exc, MutationContractError):
                     raise
                 raise EvolutionPipelineError(f"mutation failed at iteration {iteration_number}") from exc
             candidate_target = candidate_variant.to_target_ref()
+            if (
+                candidate_target.target_type != baseline_target.target_type
+                or candidate_target.target_id != baseline_target.target_id
+            ):
+                raise MutationContractError(
+                    f"candidate {candidate_id!r}: variant target identity expected "
+                    f"{baseline_target.target_type!r}/{baseline_target.target_id!r}; "
+                    f"actual {candidate_target.target_type!r}/{candidate_target.target_id!r}"
+                )
             constraint_id = _stable_artifact_id("constraint", run_id, candidate_id)
             constraint_report = self.constraint_validator.validate_candidate(
                 snapshot,
                 candidate,
                 report_id=constraint_id,
                 created_at=self.clock(),
+            )
+            _validate_candidate_constraint_report(
+                report=constraint_report,
+                expected_report_id=constraint_id,
+                baseline_target=baseline_target,
+                candidate_id=candidate_id,
             )
             if self.artifact_store is not None:
                 self.artifact_store.save_target_contract(run_id, candidate_variant.variant_id, candidate)
