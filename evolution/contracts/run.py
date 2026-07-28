@@ -9,6 +9,7 @@ from evolution.contracts.common import (
     RunStatus,
     ensure_contract_header_values,
     ensure_enum_value,
+    ensure_governance_revision,
     ensure_int,
     ensure_non_empty_string,
     ensure_optional_non_empty_string,
@@ -28,10 +29,11 @@ _FIELDS = (
     "schema_version",
     "run_id",
     "status",
+    "skill_id",
     "skill_name",
     "baseline_revision",
     "baseline_governance_revision",
-    "baseline_content_sha256",
+    "baseline_body_sha256",
     "dataset_id",
     "dataset_version",
     "random_seed",
@@ -53,10 +55,11 @@ class EvolutionRunManifest:
     run_id: str
     status: str
 
+    skill_id: str
     skill_name: str
     baseline_revision: str
     baseline_governance_revision: str
-    baseline_content_sha256: str
+    baseline_body_sha256: str
 
     dataset_id: str
     dataset_version: str
@@ -80,16 +83,17 @@ class EvolutionRunManifest:
             ContractType.EVOLUTION_RUN_MANIFEST,
         )
         ensure_non_empty_string(self.run_id, _CONTRACT_NAME, "run_id")
-        ensure_enum_value(self.status, RunStatus, _CONTRACT_NAME, "status")
+        status = ensure_enum_value(self.status, RunStatus, _CONTRACT_NAME, "status")
+        ensure_non_empty_string(self.skill_id, _CONTRACT_NAME, "skill_id")
         ensure_non_empty_string(self.skill_name, _CONTRACT_NAME, "skill_name")
-        ensure_non_empty_string(self.baseline_revision, _CONTRACT_NAME, "baseline_revision")
-        ensure_non_empty_string(
+        ensure_sha256(self.baseline_revision, _CONTRACT_NAME, "baseline_revision")
+        ensure_governance_revision(
             self.baseline_governance_revision,
             _CONTRACT_NAME,
             "baseline_governance_revision",
         )
         ensure_sha256(
-            self.baseline_content_sha256, _CONTRACT_NAME, "baseline_content_sha256"
+            self.baseline_body_sha256, _CONTRACT_NAME, "baseline_body_sha256"
         )
         ensure_non_empty_string(self.dataset_id, _CONTRACT_NAME, "dataset_id")
         ensure_non_empty_string(self.dataset_version, _CONTRACT_NAME, "dataset_version")
@@ -98,25 +102,27 @@ class EvolutionRunManifest:
         ensure_optional_non_empty_string(self.optimizer_model, _CONTRACT_NAME, "optimizer_model")
         ensure_optional_non_empty_string(self.judge_model, _CONTRACT_NAME, "judge_model")
         ensure_timezone_datetime(self.created_at, _CONTRACT_NAME, "created_at")
-        if self.completed_at is not None:
-            ensure_timezone_datetime(self.completed_at, _CONTRACT_NAME, "completed_at")
-            created_at = parse_timezone_datetime(self.created_at, _CONTRACT_NAME, "created_at")
-            completed_at = parse_timezone_datetime(
-                self.completed_at, _CONTRACT_NAME, "completed_at"
-            )
-            if completed_at < created_at:
+        if status in {RunStatus.CREATED.value, RunStatus.RUNNING.value}:
+            if self.completed_at is not None:
                 raise InvalidContractFieldError(
-                    f"{_CONTRACT_NAME}.completed_at: expected a timestamp not earlier than "
-                    f"created_at {self.created_at!r}; actual {self.completed_at!r}"
+                    f"{_CONTRACT_NAME}.completed_at: expected None for non-terminal status "
+                    f"{status!r}; actual {self.completed_at!r}"
                 )
-        if self.status in {
-            RunStatus.COMPLETED.value,
-            RunStatus.FAILED.value,
-            RunStatus.CANCELLED.value,
-        } and self.completed_at is None:
+            return
+        if self.completed_at is None:
             raise InvalidContractFieldError(
                 f"{_CONTRACT_NAME}.completed_at: expected a timestamp for terminal status "
-                f"{self.status!r}; actual None"
+                f"{status!r}; actual None"
+            )
+        ensure_timezone_datetime(self.completed_at, _CONTRACT_NAME, "completed_at")
+        created_at = parse_timezone_datetime(self.created_at, _CONTRACT_NAME, "created_at")
+        completed_at = parse_timezone_datetime(
+            self.completed_at, _CONTRACT_NAME, "completed_at"
+        )
+        if completed_at < created_at:
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.completed_at: expected a timestamp not earlier than "
+                f"created_at {self.created_at!r}; actual {self.completed_at!r}"
             )
 
     def to_dict(self) -> dict[str, object]:
@@ -128,10 +134,11 @@ class EvolutionRunManifest:
             "schema_version": self.schema_version,
             "run_id": self.run_id,
             "status": self.status,
+            "skill_id": self.skill_id,
             "skill_name": self.skill_name,
             "baseline_revision": self.baseline_revision,
             "baseline_governance_revision": self.baseline_governance_revision,
-            "baseline_content_sha256": self.baseline_content_sha256,
+            "baseline_body_sha256": self.baseline_body_sha256,
             "dataset_id": self.dataset_id,
             "dataset_version": self.dataset_version,
             "random_seed": self.random_seed,
@@ -160,19 +167,20 @@ class EvolutionRunManifest:
             schema_version=ensure_string(object_data["schema_version"], _CONTRACT_NAME, "schema_version"),
             run_id=ensure_non_empty_string(object_data["run_id"], _CONTRACT_NAME, "run_id"),
             status=ensure_enum_value(object_data["status"], RunStatus, _CONTRACT_NAME, "status"),
+            skill_id=ensure_non_empty_string(object_data["skill_id"], _CONTRACT_NAME, "skill_id"),
             skill_name=ensure_non_empty_string(object_data["skill_name"], _CONTRACT_NAME, "skill_name"),
-            baseline_revision=ensure_non_empty_string(
+            baseline_revision=ensure_sha256(
                 object_data["baseline_revision"], _CONTRACT_NAME, "baseline_revision"
             ),
-            baseline_governance_revision=ensure_non_empty_string(
+            baseline_governance_revision=ensure_governance_revision(
                 object_data["baseline_governance_revision"],
                 _CONTRACT_NAME,
                 "baseline_governance_revision",
             ),
-            baseline_content_sha256=ensure_sha256(
-                object_data["baseline_content_sha256"],
+            baseline_body_sha256=ensure_sha256(
+                object_data["baseline_body_sha256"],
                 _CONTRACT_NAME,
-                "baseline_content_sha256",
+                "baseline_body_sha256",
             ),
             dataset_id=ensure_non_empty_string(object_data["dataset_id"], _CONTRACT_NAME, "dataset_id"),
             dataset_version=ensure_non_empty_string(

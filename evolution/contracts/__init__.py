@@ -8,7 +8,10 @@ from evolution.contracts.common import (
     ContractType,
     DatasetSource,
     Difficulty,
+    FrozenJSONValue,
     RunStatus,
+    SkillManagedBy,
+    SkillSource,
     TraceEventType,
 )
 from evolution.contracts.dataset import EvalExample
@@ -21,6 +24,9 @@ __all__ = [
     "ContractType",
     "DatasetSource",
     "Difficulty",
+    "SkillSource",
+    "SkillManagedBy",
+    "FrozenJSONValue",
     "RunStatus",
     "TraceEventType",
     "SkillSnapshot",

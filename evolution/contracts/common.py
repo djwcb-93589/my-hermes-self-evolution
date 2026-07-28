@@ -1,13 +1,15 @@
-"""Shared enums and deliberately small validation helpers for contracts."""
+"""Shared enums, JSON freezing, and small validation helpers."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 from enum import StrEnum
 import hashlib
-import json
+import math
 import re
-from typing import Iterable
+from types import MappingProxyType
+from typing import TypeAlias, cast
 
 from evolution.errors import (
     ContractTypeMismatchError,
@@ -44,6 +46,20 @@ class Difficulty(StrEnum):
     HARD = "hard"
 
 
+class SkillSource(StrEnum):
+    LOCAL = "local"
+    BUNDLED = "bundled"
+    INSTALLED = "installed"
+    EXTERNAL = "external"
+
+
+class SkillManagedBy(StrEnum):
+    USER = "user"
+    CURATOR = "curator"
+    SYSTEM = "system"
+    EXTERNAL = "external"
+
+
 class TraceEventType(StrEnum):
     RUN_START = "run_start"
     MODEL_CALL = "model_call"
@@ -62,6 +78,9 @@ class RunStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+JSONScalar: TypeAlias = str | int | float | bool | None
+FrozenJSONValue: TypeAlias = JSONScalar | tuple["FrozenJSONValue", ...] | Mapping[str, "FrozenJSONValue"]
+
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -71,8 +90,10 @@ def describe_value(value: object) -> str:
     return f"{type(value).__name__} {value!r}"
 
 
-def ensure_json_object(value: object, contract_name: str, field_name: str = "document") -> dict[str, object]:
-    """Require a JSON object represented by a string-keyed dictionary."""
+def ensure_json_object(
+    value: object, contract_name: str, field_name: str = "document"
+) -> dict[str, object]:
+    """Require a decoded JSON object represented by a string-keyed dict."""
 
     if not isinstance(value, dict):
         raise InvalidContractFieldError(
@@ -81,7 +102,8 @@ def ensure_json_object(value: object, contract_name: str, field_name: str = "doc
     for key in value:
         if not isinstance(key, str):
             raise InvalidContractFieldError(
-                f"{contract_name}.{field_name}: expected string object keys; actual key {describe_value(key)}"
+                f"{contract_name}.{field_name}: expected string object keys; "
+                f"actual key {describe_value(key)}"
             )
     return value
 
@@ -128,23 +150,17 @@ def ensure_contract_header_values(
 
 
 def ensure_schema_version(value: object, contract_name: str, field_name: str) -> str:
-    """Accept the current major schema and reject malformed or unknown majors."""
+    """Require the one schema version explicitly supported by this reader."""
 
     if not isinstance(value, str):
         raise InvalidContractFieldError(
-            f"{contract_name}.{field_name}: expected a dotted schema version string; "
-            f"actual {describe_value(value)}"
+            f"{contract_name}.{field_name}: expected exact schema version "
+            f"{CONTRACT_SCHEMA_VERSION!r}; actual {describe_value(value)}"
         )
-    parts = value.split(".")
-    if len(parts) != 2 or not all(part.isdigit() for part in parts):
+    if value != CONTRACT_SCHEMA_VERSION:
         raise UnsupportedSchemaVersionError(
-            f"{contract_name}.{field_name}: expected a dotted schema version compatible with "
-            f"{CONTRACT_SCHEMA_VERSION}; actual {value!r}"
-        )
-    current_major = int(CONTRACT_SCHEMA_VERSION.split(".", maxsplit=1)[0])
-    if int(parts[0]) != current_major:
-        raise UnsupportedSchemaVersionError(
-            f"{contract_name}.{field_name}: expected major version {current_major}; actual {value!r}"
+            f"{contract_name}.{field_name}: expected exact schema version "
+            f"{CONTRACT_SCHEMA_VERSION!r}; actual {value!r}"
         )
     return value
 
@@ -219,6 +235,20 @@ def ensure_sha256(value: object, contract_name: str, field_name: str) -> str:
     return text
 
 
+def ensure_governance_revision(
+    value: object, contract_name: str, field_name: str
+) -> str:
+    """Require the legacy marker or a sidecar-content SHA-256 digest."""
+
+    text = ensure_string(value, contract_name, field_name)
+    if text == "legacy" or _SHA256_PATTERN.fullmatch(text) is not None:
+        return text
+    raise InvalidContractFieldError(
+        f"{contract_name}.{field_name}: expected 'legacy' or a 64-character lowercase "
+        f"SHA-256; actual {value!r}"
+    )
+
+
 def sha256_text(text: str) -> str:
     """Return the SHA-256 digest of UTF-8 encoded text."""
 
@@ -259,45 +289,85 @@ def ensure_string_tuple(
     return value
 
 
-def ensure_json_value(value: object, contract_name: str, field_name: str) -> None:
-    """Recursively require only JSON values, rejecting arbitrary Python objects."""
+def freeze_json_value(
+    value: object, contract_name: str, field_name: str
+) -> FrozenJSONValue:
+    """Recursively copy JSON data into immutable tuples and mapping proxies."""
 
-    if value is None or isinstance(value, (str, int, float, bool)):
-        if isinstance(value, float):
-            # JSON permits neither NaN nor infinities in a portable contract.
-            try:
-                json.dumps(value, allow_nan=False)
-            except ValueError as exc:
-                raise InvalidContractFieldError(
-                    f"{contract_name}.{field_name}: expected a finite JSON number; actual {value!r}"
-                ) from exc
-        return
-    if isinstance(value, list):
-        for index, item in enumerate(value):
-            ensure_json_value(item, contract_name, f"{field_name}[{index}]")
-        return
-    if isinstance(value, dict):
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise InvalidContractFieldError(
+                f"{contract_name}.{field_name}: expected a finite JSON number; actual {value!r}"
+            )
+        return value
+    if isinstance(value, (list, tuple)):
+        return tuple(
+            freeze_json_value(item, contract_name, f"{field_name}[{index}]")
+            for index, item in enumerate(value)
+        )
+    if isinstance(value, Mapping):
+        frozen: dict[str, FrozenJSONValue] = {}
         for key, item in value.items():
             if not isinstance(key, str):
                 raise InvalidContractFieldError(
                     f"{contract_name}.{field_name}: expected string JSON object keys; "
                     f"actual key {describe_value(key)}"
                 )
-            ensure_json_value(item, contract_name, f"{field_name}.{key}")
-        return
+            frozen[key] = freeze_json_value(item, contract_name, f"{field_name}.{key}")
+        return cast(Mapping[str, FrozenJSONValue], MappingProxyType(frozen))
     raise InvalidContractFieldError(
         f"{contract_name}.{field_name}: expected a JSON value; actual {describe_value(value)}"
     )
 
 
+def freeze_json_object(
+    value: object, contract_name: str, field_name: str
+) -> Mapping[str, FrozenJSONValue]:
+    """Recursively copy a JSON object into an immutable mapping."""
+
+    if not isinstance(value, Mapping):
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a JSON object; actual {describe_value(value)}"
+        )
+    frozen = freeze_json_value(value, contract_name, field_name)
+    if not isinstance(frozen, Mapping):
+        raise InvalidContractFieldError(
+            f"{contract_name}.{field_name}: expected a frozen JSON object; actual {describe_value(frozen)}"
+        )
+    return frozen
+
+
+def thaw_json_value(value: FrozenJSONValue) -> object:
+    """Convert immutable JSON data into fresh JSON-compatible containers."""
+
+    if isinstance(value, Mapping):
+        return {key: thaw_json_value(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [thaw_json_value(item) for item in value]
+    return value
+
+
+def thaw_json_object(value: Mapping[str, FrozenJSONValue]) -> dict[str, object]:
+    """Convert an immutable JSON object to a fresh ordinary dictionary."""
+
+    return cast(dict[str, object], thaw_json_value(value))
+
+
+def ensure_json_value(value: object, contract_name: str, field_name: str) -> None:
+    """Validate a JSON value without retaining or mutating the input."""
+
+    freeze_json_value(value, contract_name, field_name)
+
+
 def ensure_json_object_value(
     value: object, contract_name: str, field_name: str
 ) -> dict[str, object]:
-    """Require a dictionary containing only JSON values."""
+    """Validate a JSON object and return a shallow ordinary copy."""
 
-    result = ensure_json_object(value, contract_name, field_name)
-    ensure_json_value(result, contract_name, field_name)
-    return result
+    frozen = freeze_json_object(value, contract_name, field_name)
+    return thaw_json_object(frozen)
 
 
 def ensure_int(value: object, contract_name: str, field_name: str, minimum: int = 0) -> int:

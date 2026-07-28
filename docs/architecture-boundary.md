@@ -22,7 +22,13 @@ These operations work on contract data. They do not imply permission to access p
 - bypass MyHermes revision or governance checks;
 - automatically apply a candidate version.
 
-The P0 code has no import of `hermes.*`, no database client, no model SDK, and no implementation of an AgentLoop runner or candidate applier. The CLI only reads and validates the JSON path supplied by its caller.
+The P0.5 code has no import of `hermes.*`, no database client, no model SDK, and no implementation of an AgentLoop runner or candidate applier. The CLI only reads and validates the JSON path supplied by its caller.
+
+## Snapshot governance fields
+
+`SkillSnapshot` carries `skill_id`, `source`, `managed_by`, `pinned`, `can_curate`, `revision`, and `governance_revision` so offline evaluation and audit records can describe the captured state. These fields are evidence about the snapshot, not permanent authorization.
+
+When a candidate is actually applied, the MyHermes integration must re-read current governance state and re-check both revisions. `can_curate=true` in a snapshot does not grant permanent permission. Both the Skill revision and governance revision can become stale while an evolution run is in progress. A candidate cannot use its snapshot to modify a real Skill.
 
 ## MyHermes owns later integration work
 
@@ -31,7 +37,7 @@ The production repository and its controlled integration layer will later be res
 - generating trustworthy `SkillSnapshot` values;
 - running evaluations with the real AgentLoop;
 - collecting and redacting traces;
-- checking the current revision before any application;
+- checking the current revision and governance state before any application;
 - applying an approved candidate through a controlled Skill-management interface;
 - performing source writes, approval, and audit atomically.
 

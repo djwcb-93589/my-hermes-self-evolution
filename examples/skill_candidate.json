@@ -1,11 +1,11 @@
 {
-  "baseline_content_sha256": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
-  "baseline_governance_revision": "g2026.01",
-  "baseline_revision": "r2026.01.15",
+  "baseline_body_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+  "baseline_governance_revision": "legacy",
+  "baseline_revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
   "body": "Keep project files organized, document changes, and preserve reversible edits.\n",
   "candidate_id": "candidate-file-maintenance-002",
   "change_summary": "Adds an explicit reminder to preserve reversible edits.",
-  "content_sha256": "14d872393bc30516c965aeee0fec558ff52fbdf8005a676f465073de9859dd97",
+  "body_sha256": "14d872393bc30516c965aeee0fec558ff52fbdf8005a676f465073de9859dd97",
   "contract_type": "skill_candidate",
   "created_at": "2026-01-15T10:02:00+08:00",
   "feedback_ids": [
@@ -14,5 +14,6 @@
   "mutation_reason": "A review observation asked the Skill to make reversibility explicit.",
   "parent_candidate_id": null,
   "schema_version": "1.0",
+  "skill_id": "local:file-maintenance",
   "skill_name": "file-maintenance"
 }

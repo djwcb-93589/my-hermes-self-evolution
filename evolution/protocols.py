@@ -11,7 +11,8 @@ from evolution.contracts import (
     SkillCandidate,
     SkillSnapshot,
 )
-from evolution.contracts.common import ensure_bool, ensure_non_empty_string, ensure_optional_non_empty_string
+from evolution.contracts.common import ensure_bool, ensure_non_empty_string, ensure_sha256
+from evolution.errors import InvalidContractFieldError
 
 
 class SkillSnapshotSource(Protocol):
@@ -43,12 +44,21 @@ class CandidateApplyResult:
     def __post_init__(self) -> None:
         ensure_bool(self.applied, "candidate_apply_result", "applied")
         ensure_non_empty_string(self.skill_name, "candidate_apply_result", "skill_name")
-        ensure_non_empty_string(
+        ensure_sha256(
             self.previous_revision, "candidate_apply_result", "previous_revision"
         )
-        ensure_optional_non_empty_string(
-            self.new_revision, "candidate_apply_result", "new_revision"
-        )
+        if self.applied:
+            if self.new_revision is None:
+                raise InvalidContractFieldError(
+                    "candidate_apply_result.new_revision: expected a SHA-256 when applied "
+                    "is True; actual None"
+                )
+            ensure_sha256(self.new_revision, "candidate_apply_result", "new_revision")
+        elif self.new_revision is not None:
+            raise InvalidContractFieldError(
+                "candidate_apply_result.new_revision: expected None when applied is False; "
+                f"actual {self.new_revision!r}"
+            )
         ensure_non_empty_string(self.message, "candidate_apply_result", "message")
 
 

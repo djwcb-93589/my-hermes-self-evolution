@@ -33,9 +33,10 @@
   "redaction_applied": false,
   "run_id": "run-file-maintenance-001",
   "schema_version": "1.0",
-  "skill_content_sha256": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
+  "skill_body_sha256": "4149e7a93192dcd511aeaf1f912e0f010131a16a9c4a809973d137dadbff417c",
+  "skill_id": "local:file-maintenance",
   "skill_name": "file-maintenance",
-  "skill_revision": "r2026.01.15",
+  "skill_revision": "350cfd997b1e175f111494eec70f4f8581c784b97b99502161178a5a8b4c7b70",
   "status": "completed",
   "token_usage": {
     "input_tokens": 18,

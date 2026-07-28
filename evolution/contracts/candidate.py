@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from evolution.contracts.common import (
     ContractType,
     ensure_contract_header_values,
+    ensure_governance_revision,
     ensure_non_empty_string,
     ensure_optional_non_empty_string,
     ensure_sha256,
@@ -18,20 +19,20 @@ from evolution.contracts.common import (
     sha256_text,
     ensure_json_object,
 )
-from evolution.errors import ContentHashMismatchError
-from evolution.errors import InvalidContractFieldError
+from evolution.errors import ContentHashMismatchError, InvalidContractFieldError
 
 _CONTRACT_NAME = "skill_candidate"
 _FIELDS = (
     "contract_type",
     "schema_version",
     "candidate_id",
+    "skill_id",
     "skill_name",
     "body",
-    "content_sha256",
+    "body_sha256",
     "baseline_revision",
     "baseline_governance_revision",
-    "baseline_content_sha256",
+    "baseline_body_sha256",
     "parent_candidate_id",
     "change_summary",
     "mutation_reason",
@@ -48,14 +49,15 @@ class SkillCandidate:
     schema_version: str
 
     candidate_id: str
+    skill_id: str
     skill_name: str
 
     body: str
-    content_sha256: str
+    body_sha256: str
 
     baseline_revision: str
     baseline_governance_revision: str
-    baseline_content_sha256: str
+    baseline_body_sha256: str
 
     parent_candidate_id: str | None
     change_summary: str
@@ -75,23 +77,24 @@ class SkillCandidate:
             ContractType.SKILL_CANDIDATE,
         )
         ensure_non_empty_string(self.candidate_id, _CONTRACT_NAME, "candidate_id")
+        ensure_non_empty_string(self.skill_id, _CONTRACT_NAME, "skill_id")
         ensure_non_empty_string(self.skill_name, _CONTRACT_NAME, "skill_name")
         ensure_non_empty_string(self.body, _CONTRACT_NAME, "body")
-        ensure_sha256(self.content_sha256, _CONTRACT_NAME, "content_sha256")
+        body_sha256 = ensure_sha256(self.body_sha256, _CONTRACT_NAME, "body_sha256")
         expected_hash = sha256_text(self.body)
-        if self.content_sha256 != expected_hash:
+        if body_sha256 != expected_hash:
             raise ContentHashMismatchError(
-                f"{_CONTRACT_NAME}.content_sha256: expected SHA-256 {expected_hash}; "
-                f"actual {self.content_sha256!r}, which does not match body"
+                f"{_CONTRACT_NAME}.body_sha256: expected SHA-256 {expected_hash}; "
+                f"actual {body_sha256!r}, which does not match body"
             )
-        ensure_non_empty_string(self.baseline_revision, _CONTRACT_NAME, "baseline_revision")
-        ensure_non_empty_string(
+        ensure_sha256(self.baseline_revision, _CONTRACT_NAME, "baseline_revision")
+        ensure_governance_revision(
             self.baseline_governance_revision,
             _CONTRACT_NAME,
             "baseline_governance_revision",
         )
         ensure_sha256(
-            self.baseline_content_sha256, _CONTRACT_NAME, "baseline_content_sha256"
+            self.baseline_body_sha256, _CONTRACT_NAME, "baseline_body_sha256"
         )
         parent_id = ensure_optional_non_empty_string(
             self.parent_candidate_id, _CONTRACT_NAME, "parent_candidate_id"
@@ -114,12 +117,13 @@ class SkillCandidate:
             "contract_type": self.contract_type,
             "schema_version": self.schema_version,
             "candidate_id": self.candidate_id,
+            "skill_id": self.skill_id,
             "skill_name": self.skill_name,
             "body": self.body,
-            "content_sha256": self.content_sha256,
+            "body_sha256": self.body_sha256,
             "baseline_revision": self.baseline_revision,
             "baseline_governance_revision": self.baseline_governance_revision,
-            "baseline_content_sha256": self.baseline_content_sha256,
+            "baseline_body_sha256": self.baseline_body_sha256,
             "parent_candidate_id": self.parent_candidate_id,
             "change_summary": self.change_summary,
             "mutation_reason": self.mutation_reason,
@@ -154,23 +158,24 @@ class SkillCandidate:
             candidate_id=ensure_non_empty_string(
                 object_data["candidate_id"], _CONTRACT_NAME, "candidate_id"
             ),
-            skill_name=ensure_non_empty_string(object_data["skill_name"], _CONTRACT_NAME, "skill_name"),
-            body=ensure_non_empty_string(object_data["body"], _CONTRACT_NAME, "body"),
-            content_sha256=ensure_sha256(
-                object_data["content_sha256"], _CONTRACT_NAME, "content_sha256"
+            skill_id=ensure_non_empty_string(object_data["skill_id"], _CONTRACT_NAME, "skill_id"),
+            skill_name=ensure_non_empty_string(
+                object_data["skill_name"], _CONTRACT_NAME, "skill_name"
             ),
-            baseline_revision=ensure_non_empty_string(
+            body=ensure_non_empty_string(object_data["body"], _CONTRACT_NAME, "body"),
+            body_sha256=ensure_sha256(object_data["body_sha256"], _CONTRACT_NAME, "body_sha256"),
+            baseline_revision=ensure_sha256(
                 object_data["baseline_revision"], _CONTRACT_NAME, "baseline_revision"
             ),
-            baseline_governance_revision=ensure_non_empty_string(
+            baseline_governance_revision=ensure_governance_revision(
                 object_data["baseline_governance_revision"],
                 _CONTRACT_NAME,
                 "baseline_governance_revision",
             ),
-            baseline_content_sha256=ensure_sha256(
-                object_data["baseline_content_sha256"],
+            baseline_body_sha256=ensure_sha256(
+                object_data["baseline_body_sha256"],
                 _CONTRACT_NAME,
-                "baseline_content_sha256",
+                "baseline_body_sha256",
             ),
             parent_candidate_id=ensure_optional_non_empty_string(
                 object_data["parent_candidate_id"], _CONTRACT_NAME, "parent_candidate_id"

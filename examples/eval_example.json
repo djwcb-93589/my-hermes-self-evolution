@@ -7,7 +7,7 @@
   "expected_behavior": "The response gives a concise maintenance plan and mentions recording the change.",
   "fixture_id": null,
   "required_toolsets": [
-    "filesystem"
+    "file"
   ],
   "schema_version": "1.0",
   "source": "golden",

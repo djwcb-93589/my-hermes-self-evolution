@@ -1,14 +1,19 @@
-"""Versioned snapshots of Skill text."""
+"""Versioned snapshots of complete Skill documents and governance metadata."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import PurePosixPath
+import re
 
-from evolution.errors import ContentHashMismatchError
 from evolution.contracts.common import (
-    CONTRACT_SCHEMA_VERSION,
     ContractType,
+    SkillManagedBy,
+    SkillSource,
+    ensure_bool,
     ensure_contract_header_values,
+    ensure_enum_value,
+    ensure_governance_revision,
     ensure_non_empty_string,
     ensure_sha256,
     ensure_string,
@@ -18,44 +23,83 @@ from evolution.contracts.common import (
     sha256_text,
     ensure_json_object,
 )
+from evolution.errors import ContentHashMismatchError, InvalidContractFieldError
 
 _CONTRACT_NAME = "skill_snapshot"
 _FIELDS = (
     "contract_type",
     "schema_version",
+    "skill_id",
     "name",
     "description",
     "frontmatter",
     "body",
     "raw_text",
+    "source",
+    "managed_by",
+    "pinned",
+    "can_curate",
     "revision",
     "governance_revision",
-    "source",
+    "body_sha256",
     "logical_path",
-    "content_sha256",
     "captured_at",
 )
+_WINDOWS_ABSOLUTE_PATH = re.compile(r"^[A-Za-z]:")
+
+
+def _ensure_logical_skill_path(value: object, name: str) -> str:
+    """Require a portable logical path for the named Skill."""
+
+    path = ensure_non_empty_string(value, _CONTRACT_NAME, "logical_path")
+    if "\\" in path:
+        raise InvalidContractFieldError(
+            f"{_CONTRACT_NAME}.logical_path: expected a '/' separated logical path; "
+            f"actual {path!r} contains a backslash"
+        )
+    if PurePosixPath(path).is_absolute() or _WINDOWS_ABSOLUTE_PATH.match(path):
+        raise InvalidContractFieldError(
+            f"{_CONTRACT_NAME}.logical_path: expected a relative logical path; actual {path!r}"
+        )
+    parts = path.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise InvalidContractFieldError(
+            f"{_CONTRACT_NAME}.logical_path: expected no empty, '.', or '..' path segments; "
+            f"actual {path!r}"
+        )
+    expected = f"skills/{name}/SKILL.md"
+    if path != expected:
+        raise InvalidContractFieldError(
+            f"{_CONTRACT_NAME}.logical_path: expected {expected!r} for skill name {name!r}; "
+            f"actual {path!r}"
+        )
+    return path
 
 
 @dataclass(frozen=True, slots=True)
 class SkillSnapshot:
-    """An immutable, logical-path reference to a captured Skill document."""
+    """An immutable snapshot of one complete Skill file and its governance state."""
 
     contract_type: str
     schema_version: str
 
+    skill_id: str
     name: str
     description: str
     frontmatter: str
     body: str
     raw_text: str
 
+    source: str
+    managed_by: str
+    pinned: bool
+    can_curate: bool
+
     revision: str
     governance_revision: str
-    source: str
+    body_sha256: str
 
     logical_path: str
-    content_sha256: str
     captured_at: str
 
     def __post_init__(self) -> None:
@@ -68,24 +112,39 @@ class SkillSnapshot:
             self.schema_version,
             ContractType.SKILL_SNAPSHOT,
         )
-        ensure_non_empty_string(self.name, _CONTRACT_NAME, "name")
+        ensure_non_empty_string(self.skill_id, _CONTRACT_NAME, "skill_id")
+        name = ensure_non_empty_string(self.name, _CONTRACT_NAME, "name")
         ensure_string(self.description, _CONTRACT_NAME, "description")
         ensure_string(self.frontmatter, _CONTRACT_NAME, "frontmatter")
         ensure_non_empty_string(self.body, _CONTRACT_NAME, "body")
         ensure_non_empty_string(self.raw_text, _CONTRACT_NAME, "raw_text")
-        ensure_non_empty_string(self.revision, _CONTRACT_NAME, "revision")
-        ensure_non_empty_string(
+        ensure_enum_value(self.source, SkillSource, _CONTRACT_NAME, "source")
+        ensure_enum_value(self.managed_by, SkillManagedBy, _CONTRACT_NAME, "managed_by")
+        pinned = ensure_bool(self.pinned, _CONTRACT_NAME, "pinned")
+        can_curate = ensure_bool(self.can_curate, _CONTRACT_NAME, "can_curate")
+        if pinned and can_curate:
+            raise InvalidContractFieldError(
+                f"{_CONTRACT_NAME}.can_curate: expected False when pinned is True; "
+                f"actual {can_curate!r}"
+            )
+        revision = ensure_sha256(self.revision, _CONTRACT_NAME, "revision")
+        expected_revision = sha256_text(self.raw_text)
+        if revision != expected_revision:
+            raise ContentHashMismatchError(
+                f"{_CONTRACT_NAME}.revision: expected SHA-256 {expected_revision}; "
+                f"actual {revision!r}, which does not match raw_text"
+            )
+        ensure_governance_revision(
             self.governance_revision, _CONTRACT_NAME, "governance_revision"
         )
-        ensure_string(self.source, _CONTRACT_NAME, "source")
-        ensure_non_empty_string(self.logical_path, _CONTRACT_NAME, "logical_path")
-        ensure_sha256(self.content_sha256, _CONTRACT_NAME, "content_sha256")
-        expected_hash = sha256_text(self.raw_text)
-        if self.content_sha256 != expected_hash:
+        body_sha256 = ensure_sha256(self.body_sha256, _CONTRACT_NAME, "body_sha256")
+        expected_body_sha256 = sha256_text(self.body)
+        if body_sha256 != expected_body_sha256:
             raise ContentHashMismatchError(
-                f"{_CONTRACT_NAME}.content_sha256: expected SHA-256 {expected_hash}; "
-                f"actual {self.content_sha256!r}, which does not match raw_text"
+                f"{_CONTRACT_NAME}.body_sha256: expected SHA-256 {expected_body_sha256}; "
+                f"actual {body_sha256!r}, which does not match body"
             )
+        _ensure_logical_skill_path(self.logical_path, name)
         ensure_timezone_datetime(self.captured_at, _CONTRACT_NAME, "captured_at")
 
     def to_dict(self) -> dict[str, object]:
@@ -95,16 +154,20 @@ class SkillSnapshot:
         return {
             "contract_type": self.contract_type,
             "schema_version": self.schema_version,
+            "skill_id": self.skill_id,
             "name": self.name,
             "description": self.description,
             "frontmatter": self.frontmatter,
             "body": self.body,
             "raw_text": self.raw_text,
+            "source": self.source,
+            "managed_by": self.managed_by,
+            "pinned": self.pinned,
+            "can_curate": self.can_curate,
             "revision": self.revision,
             "governance_revision": self.governance_revision,
-            "source": self.source,
+            "body_sha256": self.body_sha256,
             "logical_path": self.logical_path,
-            "content_sha256": self.content_sha256,
             "captured_at": self.captured_at,
         }
 
@@ -121,25 +184,30 @@ class SkillSnapshot:
             object_data["schema_version"],
             ContractType.SKILL_SNAPSHOT,
         )
+        name = ensure_non_empty_string(object_data["name"], _CONTRACT_NAME, "name")
         return cls(
-            contract_type=object_data["contract_type"],  # type: ignore[arg-type]
-            schema_version=object_data["schema_version"],  # type: ignore[arg-type]
-            name=ensure_non_empty_string(object_data["name"], _CONTRACT_NAME, "name"),
+            contract_type=ensure_string(object_data["contract_type"], _CONTRACT_NAME, "contract_type"),
+            schema_version=ensure_string(object_data["schema_version"], _CONTRACT_NAME, "schema_version"),
+            skill_id=ensure_non_empty_string(object_data["skill_id"], _CONTRACT_NAME, "skill_id"),
+            name=name,
             description=ensure_string(object_data["description"], _CONTRACT_NAME, "description"),
             frontmatter=ensure_string(object_data["frontmatter"], _CONTRACT_NAME, "frontmatter"),
             body=ensure_non_empty_string(object_data["body"], _CONTRACT_NAME, "body"),
             raw_text=ensure_non_empty_string(object_data["raw_text"], _CONTRACT_NAME, "raw_text"),
-            revision=ensure_non_empty_string(object_data["revision"], _CONTRACT_NAME, "revision"),
-            governance_revision=ensure_non_empty_string(
+            source=ensure_enum_value(object_data["source"], SkillSource, _CONTRACT_NAME, "source"),
+            managed_by=ensure_enum_value(
+                object_data["managed_by"], SkillManagedBy, _CONTRACT_NAME, "managed_by"
+            ),
+            pinned=ensure_bool(object_data["pinned"], _CONTRACT_NAME, "pinned"),
+            can_curate=ensure_bool(object_data["can_curate"], _CONTRACT_NAME, "can_curate"),
+            revision=ensure_sha256(object_data["revision"], _CONTRACT_NAME, "revision"),
+            governance_revision=ensure_governance_revision(
                 object_data["governance_revision"], _CONTRACT_NAME, "governance_revision"
             ),
-            source=ensure_string(object_data["source"], _CONTRACT_NAME, "source"),
-            logical_path=ensure_non_empty_string(
-                object_data["logical_path"], _CONTRACT_NAME, "logical_path"
+            body_sha256=ensure_sha256(
+                object_data["body_sha256"], _CONTRACT_NAME, "body_sha256"
             ),
-            content_sha256=ensure_sha256(
-                object_data["content_sha256"], _CONTRACT_NAME, "content_sha256"
-            ),
+            logical_path=_ensure_logical_skill_path(object_data["logical_path"], name),
             captured_at=ensure_timezone_datetime(
                 object_data["captured_at"], _CONTRACT_NAME, "captured_at"
             ),
