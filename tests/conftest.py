@@ -14,6 +14,7 @@ from evolution.contracts import (
     EvalExample,
     EvaluationTrace,
     EvolutionRunManifest,
+    EvolutionTargetRef,
     SkillCandidate,
     SkillSnapshot,
     TraceEvent,
@@ -74,13 +75,35 @@ RANDOM_SEED = 7
 MANIFEST_CREATED_AT = "2026-01-15T10:00:00+08:00"
 MANIFEST_COMPLETED_AT = "2026-01-15T10:03:00+08:00"
 
+# EvolutionTargetRef 规范值。该引用与 make_skill_snapshot().to_target_ref()
+# 和 make_skill_candidate().baseline_target_ref() 完全一致，便于跨合同关联断言。
+TARGET_TYPE = "skill"
+
+
+# --------------------------------------------------------------------------- #
+# EvolutionTargetRef。
+# --------------------------------------------------------------------------- #
+
+def make_target_ref(**overrides) -> EvolutionTargetRef:
+    """构造有效的 EvolutionTargetRef，并应用单字段关键字覆盖。"""
+
+    fields: dict[str, object] = dict(
+        target_type=TARGET_TYPE,
+        target_id=SKILL_ID,
+        display_name=SKILL_NAME,
+        revision=REVISION,
+        content_sha256=BODY_SHA256,
+    )
+    fields.update(overrides)
+    return EvolutionTargetRef(**fields)
+
 
 # --------------------------------------------------------------------------- #
 # SkillSnapshot。
 # --------------------------------------------------------------------------- #
 
 def make_skill_snapshot(**overrides) -> SkillSnapshot:
-"""构造有效的 SkillSnapshot，并应用单字段关键字覆盖。"""
+    """构造有效的 SkillSnapshot，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="skill_snapshot",
@@ -110,7 +133,7 @@ def make_skill_snapshot(**overrides) -> SkillSnapshot:
 # --------------------------------------------------------------------------- #
 
 def make_eval_example(**overrides) -> EvalExample:
-"""构造有效的 EvalExample，并应用单字段关键字覆盖。"""
+    """构造有效的 EvalExample，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="eval_example",
@@ -135,7 +158,7 @@ def make_eval_example(**overrides) -> EvalExample:
 # --------------------------------------------------------------------------- #
 
 def make_trace_event(**overrides) -> TraceEvent:
-"""构造有效的 TraceEvent，并应用单字段关键字覆盖。"""
+    """构造有效的 TraceEvent，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         sequence=0,
@@ -172,7 +195,7 @@ def _default_events() -> tuple[TraceEvent, ...]:
 # --------------------------------------------------------------------------- #
 
 def make_evaluation_trace(**overrides) -> EvaluationTrace:
-"""构造有效的已完成 EvaluationTrace，并应用关键字覆盖。"""
+    """构造有效的已完成 EvaluationTrace，并应用关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="evaluation_trace",
@@ -180,10 +203,7 @@ def make_evaluation_trace(**overrides) -> EvaluationTrace:
         trace_id=TRACE_ID,
         run_id=RUN_ID,
         example_id=EXAMPLE_ID,
-        skill_id=SKILL_ID,
-        skill_name=SKILL_NAME,
-        skill_revision=REVISION,
-        skill_body_sha256=BODY_SHA256,
+        target=make_target_ref(),
         status="completed",
         final_output=FINAL_OUTPUT,
         events=_default_events(),
@@ -201,7 +221,7 @@ def make_evaluation_trace(**overrides) -> EvaluationTrace:
 # --------------------------------------------------------------------------- #
 
 def make_skill_candidate(**overrides) -> SkillCandidate:
-"""构造有效的 SkillCandidate，并应用单字段关键字覆盖。"""
+    """构造有效的 SkillCandidate，并应用单字段关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="skill_candidate",
@@ -229,18 +249,14 @@ def make_skill_candidate(**overrides) -> SkillCandidate:
 # --------------------------------------------------------------------------- #
 
 def make_run_manifest(**overrides) -> EvolutionRunManifest:
-"""构造有效的已完成 EvolutionRunManifest，并应用关键字覆盖。"""
+    """构造有效的已完成 EvolutionRunManifest，并应用关键字覆盖。"""
 
     fields: dict[str, object] = dict(
         contract_type="evolution_run_manifest",
         schema_version=CONTRACT_SCHEMA_VERSION,
         run_id=RUN_ID,
         status="completed",
-        skill_id=SKILL_ID,
-        skill_name=SKILL_NAME,
-        baseline_revision=REVISION,
-        baseline_governance_revision=GOVERNANCE_REVISION,
-        baseline_body_sha256=BODY_SHA256,
+        target=make_target_ref(),
         dataset_id=DATASET_ID,
         dataset_version=DATASET_VERSION,
         random_seed=RANDOM_SEED,

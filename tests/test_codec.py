@@ -142,21 +142,21 @@ def test_directory_rejected(tmp_path):
 
 def test_unknown_contract_type_rejected(tmp_path):
     path = tmp_path / "unknown.json"
-    path.write_text('{"contract_type": "bogus", "schema_version": "1.0"}', encoding="utf-8")
+    path.write_text('{"contract_type": "bogus", "schema_version": "2.0"}', encoding="utf-8")
     with pytest.raises(ContractTypeMismatchError):
         load_contract(path)
 
 
 def test_missing_contract_type_rejected(tmp_path):
     path = tmp_path / "notype.json"
-    path.write_text('{"schema_version": "1.0"}', encoding="utf-8")
+    path.write_text('{"schema_version": "2.0"}', encoding="utf-8")
     with pytest.raises(ContractTypeMismatchError):
         load_contract(path)
 
 
 def test_non_string_contract_type_rejected(tmp_path):
     path = tmp_path / "badtype.json"
-    path.write_text('{"contract_type": 123, "schema_version": "1.0"}', encoding="utf-8")
+    path.write_text('{"contract_type": 123, "schema_version": "2.0"}', encoding="utf-8")
     with pytest.raises(ContractTypeMismatchError):
         load_contract(path)
 
@@ -176,8 +176,8 @@ def test_dump_to_directory_rejected(tmp_path):
 
 
 def test_dump_to_missing_parent_directory_rejected(tmp_path):
-"""临时文件创建在 destination.parent；父目录缺失时
-NamedTemporaryFile 会抛错，编解码器会将其包装为 ContractWriteError。"""
+    """临时文件创建在 destination.parent；父目录缺失时
+    NamedTemporaryFile 会抛错，编解码器会将其包装为 ContractWriteError。"""
     target = tmp_path / "missing-dir" / "contract.json"
     with pytest.raises(ContractWriteError):
         dump_contract(make_skill_snapshot(), target)

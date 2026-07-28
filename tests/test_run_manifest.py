@@ -7,7 +7,6 @@ import pytest
 from conftest import (
     MANIFEST_COMPLETED_AT,
     MANIFEST_CREATED_AT,
-    OTHER_SHA256,
     make_run_manifest,
 )
 from evolution.contracts import EvolutionRunManifest
@@ -20,7 +19,7 @@ from evolution.errors import (
     UnsupportedSchemaVersionError,
 )
 
-NON_EMPTY_FIELDS = ["skill_id", "skill_name", "dataset_id", "dataset_version"]
+NON_EMPTY_FIELDS = ["dataset_id", "dataset_version"]
 OPTIONAL_STRING_FIELDS = ["optimizer_name", "optimizer_model", "judge_model"]
 
 
@@ -124,27 +123,34 @@ def test_non_empty_field_rejects_blank(field, blank):
         make_run_manifest(**{field: blank})
 
 
-def test_baseline_revision_invalid_format_rejected():
+def test_target_is_evolution_target_ref():
+    from evolution.contracts import EvolutionTargetRef
+
+    manifest = make_run_manifest()
+    assert isinstance(manifest.target, EvolutionTargetRef)
+    assert manifest.target.target_type == "skill"
+    assert manifest.target.target_id == "local:file-maintenance"
+
+
+def test_target_must_be_evolution_target_ref():
     with pytest.raises(InvalidContractFieldError):
-        make_run_manifest(baseline_revision="bad")
+        make_run_manifest(target={"target_type": "skill", "target_id": "x"})
 
 
-def test_baseline_governance_revision_accepts_legacy():
-    assert make_run_manifest(baseline_governance_revision="legacy").baseline_governance_revision == "legacy"
-
-
-def test_baseline_governance_revision_accepts_sha256():
-    assert make_run_manifest(baseline_governance_revision=OTHER_SHA256).baseline_governance_revision == OTHER_SHA256
-
-
-def test_baseline_governance_revision_rejects_other():
+def test_target_validation_propagates_via_from_dict():
+    # 解码时嵌套 target 必须被校验：破坏 target 的 revision 后应被拒绝。
+    data = make_run_manifest().to_dict()
+    data["target"]["revision"] = "bad"
     with pytest.raises(InvalidContractFieldError):
-        make_run_manifest(baseline_governance_revision="bogus")
+        EvolutionRunManifest.from_dict(data)
 
 
-def test_baseline_body_sha256_invalid_format_rejected():
-    with pytest.raises(InvalidContractFieldError):
-        make_run_manifest(baseline_body_sha256="bad")
+def test_target_round_trips_through_to_dict():
+    manifest = make_run_manifest()
+    data = manifest.to_dict()
+    assert isinstance(data["target"], dict)
+    loaded = EvolutionRunManifest.from_dict(data)
+    assert loaded.target.to_dict() == manifest.target.to_dict()
 
 
 def test_random_seed_rejects_negative():
@@ -202,6 +208,6 @@ def test_wrong_contract_type_rejected():
 
 def test_wrong_schema_version_rejected():
     data = make_run_manifest().to_dict()
-    data["schema_version"] = "1.1"
+    data["schema_version"] = "1.0"  # 旧 schema 1.0 必须被 2.0 reader 拒绝。
     with pytest.raises(UnsupportedSchemaVersionError):
         EvolutionRunManifest.from_dict(data)

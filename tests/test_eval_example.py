@@ -181,6 +181,6 @@ def test_wrong_contract_type_rejected():
 
 def test_wrong_schema_version_rejected():
     data = make_eval_example().to_dict()
-    data["schema_version"] = "1.1"
+    data["schema_version"] = "1.0"  # 旧 schema 1.0 必须被 2.0 reader 拒绝。
     with pytest.raises(UnsupportedSchemaVersionError):
         EvalExample.from_dict(data)

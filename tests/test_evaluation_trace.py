@@ -15,11 +15,11 @@ from evolution.errors import (
     UnsupportedSchemaVersionError,
 )
 
-ID_FIELDS = ["trace_id", "run_id", "example_id", "skill_id", "skill_name"]
+ID_FIELDS = ["trace_id", "run_id", "example_id"]
 
 
 def _events(*specs) -> tuple:
-"""根据（sequence，event_type）规格构造 TraceEvent tuple。"""
+    """根据（sequence，event_type）规格构造 TraceEvent tuple。"""
 
     return tuple(
         make_trace_event(sequence=seq, event_type=etype, payload={})
@@ -293,14 +293,43 @@ def test_to_dict_error_mutation_does_not_affect_trace():
 
 
 # --------------------------------------------------------------------------- #
-# 其他字段。
+# target 字段。
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("field", ["skill_revision", "skill_body_sha256"])
-def test_hash_field_rejects_invalid_format(field):
-    with pytest.raises(InvalidContractFieldError):
-        make_evaluation_trace(**{field: "bad"})
+def test_target_is_evolution_target_ref():
+    from evolution.contracts import EvolutionTargetRef
 
+    trace = make_evaluation_trace()
+    assert isinstance(trace.target, EvolutionTargetRef)
+    assert trace.target.target_type == "skill"
+    assert trace.target.target_id == "local:file-maintenance"
+
+
+def test_target_must_be_evolution_target_ref():
+    with pytest.raises(InvalidContractFieldError):
+        make_evaluation_trace(target={"target_type": "skill", "target_id": "x"})
+
+
+def test_target_validation_propagates_via_from_dict():
+    # 解码时嵌套 target 必须被校验：破坏 target 的 content_sha256 后应被拒绝。
+    data = make_evaluation_trace().to_dict()
+    data["target"]["content_sha256"] = "bad"
+    with pytest.raises(InvalidContractFieldError):
+        EvaluationTrace.from_dict(data)
+
+
+def test_target_round_trips_through_to_dict():
+    trace = make_evaluation_trace()
+    data = trace.to_dict()
+    assert isinstance(data["target"], dict)
+    assert data["target"]["target_type"] == "skill"
+    loaded = EvaluationTrace.from_dict(data)
+    assert loaded.target.to_dict() == trace.target.to_dict()
+
+
+# --------------------------------------------------------------------------- #
+# 其他字段。
+# --------------------------------------------------------------------------- #
 
 def test_duration_ms_rejects_negative():
     with pytest.raises(InvalidContractFieldError):
@@ -353,6 +382,6 @@ def test_wrong_contract_type_rejected():
 
 def test_wrong_schema_version_rejected():
     data = make_evaluation_trace().to_dict()
-    data["schema_version"] = "1.1"
+    data["schema_version"] = "1.0"  # 旧 schema 1.0 必须被 2.0 reader 拒绝。
     with pytest.raises(UnsupportedSchemaVersionError):
         EvaluationTrace.from_dict(data)

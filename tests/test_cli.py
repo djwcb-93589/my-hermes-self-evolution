@@ -20,12 +20,15 @@ EXAMPLE_FILES = [
 ]
 
 EXPECTED_IDENTIFIERS = {
-    "skill_snapshot.json": "file-maintenance",
+    "skill_snapshot.json": "local:file-maintenance",
     "eval_example.json": "file-maintenance-basic-001",
-    "evaluation_trace.json": "trace-file-maintenance-001",
+    "evaluation_trace.json": "local:file-maintenance",
     "skill_candidate.json": "candidate-file-maintenance-002",
-    "evolution_run_manifest.json": "run-file-maintenance-001",
+    "evolution_run_manifest.json": "local:file-maintenance",
 }
+
+# CLI 对 EvaluationTrace 和 EvolutionRunManifest 额外打印 target_type / target_id。
+TARGET_OUTPUT_FILES = {"evaluation_trace.json", "evolution_run_manifest.json"}
 
 
 def _run_cli(path) -> subprocess.CompletedProcess:
@@ -65,6 +68,9 @@ def test_cli_valid_example(name):
     assert "schema_version:" in result.stdout
     assert "identifier:" in result.stdout
     assert f"identifier: {EXPECTED_IDENTIFIERS[name]}" in result.stdout
+    if name in TARGET_OUTPUT_FILES:
+        assert "target_type:" in result.stdout
+        assert "target_id:" in result.stdout
     assert "Traceback" not in result.stdout
     assert "Traceback" not in result.stderr
 
@@ -80,8 +86,9 @@ def test_cli_corrupted_json(tmp_path):
 
 
 def test_cli_unsupported_schema_version(tmp_path):
+    # 旧 schema 1.0 文档必须被 2.0 reader 拒绝。
     data = make_skill_snapshot().to_dict()
-    data["schema_version"] = "1.1"
+    data["schema_version"] = "1.0"
     path = _write(tmp_path, "snap.json", json.dumps(data))
     result = _run_cli(path)
     _assert_invalid(result, "schema_version")
@@ -99,7 +106,7 @@ def test_cli_unknown_contract_type(tmp_path):
     path = _write(
         tmp_path,
         "unknown.json",
-        json.dumps({"contract_type": "bogus", "schema_version": "1.0"}),
+        json.dumps({"contract_type": "bogus", "schema_version": "2.0"}),
     )
     result = _run_cli(path)
     _assert_invalid(result, "contract_type")

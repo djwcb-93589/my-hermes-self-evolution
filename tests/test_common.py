@@ -36,15 +36,15 @@ VALID_HASH = sha256_text("common-test-salt")
 # Schema 版本。
 # --------------------------------------------------------------------------- #
 
-def test_schema_version_constant_is_1_0():
-    assert CONTRACT_SCHEMA_VERSION == "1.0"
+def test_schema_version_constant_is_2_0():
+    assert CONTRACT_SCHEMA_VERSION == "2.0"
 
 
-def test_schema_version_accepts_1_0():
-    assert ensure_schema_version("1.0", "contract", "schema_version") == "1.0"
+def test_schema_version_accepts_2_0():
+    assert ensure_schema_version("2.0", "contract", "schema_version") == "2.0"
 
 
-@pytest.mark.parametrize("version", ["1.1", "1.9", "2.0", "0.9"])
+@pytest.mark.parametrize("version", ["1.0", "1.1", "1.9", "2.1", "3.0", "0.9"])
 def test_schema_version_rejects_unknown_string_versions(version):
     with pytest.raises(UnsupportedSchemaVersionError):
         ensure_schema_version(version, "contract", "schema_version")

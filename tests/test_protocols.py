@@ -2,7 +2,7 @@
 
 覆盖内容：
 * CandidateApplyResult 生命周期校验（evolution/protocols.py）。
-* Protocol 边界可以导入且保持抽象。
+* 通用与 Skill 专用 Protocol 边界可以导入且保持抽象。
 * evolution.contracts 的公共导出和枚举值。
 * 仓库不会导入旁边的 hermes 包。
 """
@@ -27,13 +27,14 @@ from conftest import (
 )
 from evolution.contracts import (
     CONTRACT_SCHEMA_VERSION,
-    ArtifactType,
     ContractType,
     DatasetSource,
     Difficulty,
     EvalExample,
     EvaluationTrace,
     EvolutionRunManifest,
+    EvolutionTargetRef,
+    EvolutionTargetType,
     FrozenJSONValue,
     RunStatus,
     SkillCandidate,
@@ -48,11 +49,22 @@ from evolution.protocols import (
     CandidateApplier,
     CandidateApplyResult,
     EvaluationRunner,
+    SkillCandidateApplier,
     SkillSnapshotSource,
+    SnapshotSource,
 )
 
 SKILL_NAME = "file-maintenance"
+SKILL_ID = "local:file-maintenance"
 MESSAGE = "applied via controlled boundary"
+
+ALL_PROTOCOLS = [
+    SnapshotSource,
+    EvaluationRunner,
+    CandidateApplier,
+    SkillSnapshotSource,
+    SkillCandidateApplier,
+]
 
 
 # --------------------------------------------------------------------------- #
@@ -166,10 +178,7 @@ def test_apply_result_applied_must_be_bool(bad):
 # Protocol 边界。
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize(
-    "protocol",
-    [SkillSnapshotSource, EvaluationRunner, CandidateApplier],
-)
+@pytest.mark.parametrize("protocol", ALL_PROTOCOLS)
 def test_protocols_are_abstract_protocols(protocol):
     assert issubclass(protocol, Protocol)
     with pytest.raises(TypeError):
@@ -177,20 +186,29 @@ def test_protocols_are_abstract_protocols(protocol):
 
 
 def test_protocol_methods_present():
-    assert callable(getattr(SkillSnapshotSource, "get_skill_snapshot", None))
+    assert callable(getattr(SnapshotSource, "get_snapshot", None))
     assert callable(getattr(EvaluationRunner, "run_case", None))
     assert callable(getattr(CandidateApplier, "apply_candidate", None))
+    assert callable(getattr(SkillSnapshotSource, "get_snapshot", None))
+    assert callable(getattr(SkillCandidateApplier, "apply_candidate", None))
+
+
+def test_skill_specific_protocols_extend_generic_ones():
+    # Skill 专用 Protocol 应继承对应的通用 Protocol。这些 Protocol 未声明
+    # runtime_checkable，无法用 issubclass，故通过 MRO 检查继承关系。
+    assert SnapshotSource in SkillSnapshotSource.__mro__
+    assert CandidateApplier in SkillCandidateApplier.__mro__
 
 
 def test_minimal_fakes_are_structurally_compatible():
-"""手写的 fake 满足每个 Protocol 的方法签名。"""
+    """手写的 fake 满足每个 Protocol 的方法签名。"""
 
     class FakeSource:
-        def get_skill_snapshot(self, skill_name: str) -> SkillSnapshot:
+        def get_snapshot(self, target_id: str) -> SkillSnapshot:
             return make_skill_snapshot()
 
     class FakeRunner:
-        def run_case(self, skill: SkillSnapshot, example: EvalExample) -> EvaluationTrace:
+        def run_case(self, snapshot: SkillSnapshot, example: EvalExample) -> EvaluationTrace:
             return make_evaluation_trace()
 
     class FakeApplier:
@@ -206,15 +224,15 @@ def test_minimal_fakes_are_structurally_compatible():
     source = FakeSource()
     runner = FakeRunner()
     applier = FakeApplier()
-    assert isinstance(source.get_skill_snapshot(SKILL_NAME), SkillSnapshot)
+    assert isinstance(source.get_snapshot(SKILL_ID), SkillSnapshot)
     assert isinstance(
         runner.run_case(make_skill_snapshot(), make_eval_example()), EvaluationTrace
     )
     assert isinstance(applier.apply_candidate(make_skill_candidate()), CandidateApplyResult)
 
 
-def test_protocols_module_defines_no_concrete_adapter():
-"""这里仅包含 dataclass 结果和三个抽象 Protocol。"""
+def test_protocols_module_defines_expected_symbols():
+    """模块应只包含通用/Skill 专用 Protocol 与 CandidateApplyResult。"""
 
     own_classes = [
         obj
@@ -224,14 +242,32 @@ def test_protocols_module_defines_no_concrete_adapter():
     names = {obj.__name__ for obj in own_classes}
     assert names == {
         "CandidateApplyResult",
-        "CandidateApplier",
+        "SnapshotSource",
         "EvaluationRunner",
+        "CandidateApplier",
         "SkillSnapshotSource",
+        "SkillCandidateApplier",
     }
     for obj in own_classes:
         if obj is CandidateApplyResult:
             continue
         assert issubclass(obj, Protocol)
+
+
+def test_protocols_module_defines_no_concrete_adapter():
+    """除 CandidateApplyResult 外，其余均为抽象 Protocol，不含真实适配器实现。"""
+
+    own_classes = [
+        obj
+        for obj in vars(proto_module).values()
+        if inspect.isclass(obj) and getattr(obj, "__module__", "") == "evolution.protocols"
+    ]
+    for obj in own_classes:
+        if obj is CandidateApplyResult:
+            continue
+        assert issubclass(obj, Protocol)
+        with pytest.raises(TypeError):
+            obj()
 
 
 # --------------------------------------------------------------------------- #
@@ -246,6 +282,8 @@ def test_public_contract_symbols_importable():
         TraceEvent,
         EvaluationTrace,
         EvolutionRunManifest,
+        EvolutionTargetRef,
+        EvolutionTargetType,
         SkillSource,
         SkillManagedBy,
         FrozenJSONValue,
@@ -253,8 +291,8 @@ def test_public_contract_symbols_importable():
         assert symbol is not None
 
 
-def test_contract_schema_version_is_1_0():
-    assert CONTRACT_SCHEMA_VERSION == "1.0"
+def test_contract_schema_version_is_2_0():
+    assert CONTRACT_SCHEMA_VERSION == "2.0"
 
 
 @pytest.mark.parametrize(
@@ -264,7 +302,10 @@ def test_contract_schema_version_is_1_0():
             ContractType,
             ["skill_snapshot", "eval_example", "evaluation_trace", "skill_candidate", "evolution_run_manifest"],
         ),
-        (ArtifactType, ["skill"]),
+        (
+            EvolutionTargetType,
+            ["skill", "tool_description", "system_prompt_section", "tool_implementation"],
+        ),
         (DatasetSource, ["golden", "synthetic", "session"]),
         (Difficulty, ["easy", "medium", "hard"]),
         (SkillSource, ["local", "bundled", "installed", "external"]),
@@ -281,7 +322,7 @@ def test_enum_values(enum_type, expected):
 
 
 def test_evolution_does_not_import_hermes():
-"""evolution/ 下的模块不得导入旁边的 hermes 包。"""
+    """evolution/ 下的模块不得导入旁边的 hermes 包。"""
 
     pattern = re.compile(r"^\s*(import\s+hermes(?![\w])|from\s+hermes(?![\w]))", re.MULTILINE)
     evolution_root = Path(__file__).resolve().parent.parent / "evolution"
